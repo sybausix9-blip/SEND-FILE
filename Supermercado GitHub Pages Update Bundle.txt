@@ -1,0 +1,2150 @@
+FILE: index.html
+=== BEGIN FILE ===
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#14181d" />
+  <title>Supermercado — Autoservicio La Esquina</title>
+  <link rel="stylesheet" href="./styles/hud.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app-viewport" aria-label="Vista 3D del Supermercado"></div>
+
+  <!-- Startup Loading Overlay -->
+  <section id="loading-overlay" class="loading-screen" aria-live="polite" aria-busy="true">
+    <div class="loading-card">
+      <div class="loading-card__badge">AUTOSERVICIO LA ESQUINA · GITHUB PAGES</div>
+      <h2 class="loading-card__title">Cargando Supermercado 3D</h2>
+      <p id="loading-step-text" class="loading-card__step">
+        Preparando módulos, catálogo colombiano y escena WebGL...
+      </p>
+      <div class="loading-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="15">
+        <div id="loading-progress-bar" class="loading-progress__fill" style="width: 15%;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Crosshair for first-person interaction -->
+  <div id="fp-crosshair" class="fp-crosshair hidden" aria-hidden="true"></div>
+
+  <div id="hud-root" class="hud-layer">
+    <header class="hud-topbar">
+      <div class="store-badge">
+        <span class="store-badge__tag">SLICE 1 · RECORRIDO, CAJAS Y ESTANTERÍAS</span>
+        <h1 id="hud-store-name" class="store-badge__title">Autoservicio La Esquina</h1>
+      </div>
+
+      <div class="hud-controls">
+        <nav class="camera-presets" aria-label="Vistas de inspección">
+          <button type="button" class="hud-btn" data-view="entrance">Entrada</button>
+          <button type="button" class="hud-btn" data-view="aisle">Pasillo Central</button>
+          <button type="button" class="hud-btn" data-view="coolers">Neveras</button>
+          <button type="button" class="hud-btn" data-view="checkout">Caja</button>
+          <button type="button" class="hud-btn" data-view="overview">Panorámica</button>
+        </nav>
+
+        <button
+          type="button"
+          id="btn-toggle-fp"
+          class="hud-btn hud-btn--accent"
+          aria-pressed="true"
+          title="Alternar vista en primera persona (Tecla V)"
+        >
+          Primera Persona
+        </button>
+
+        <button
+          type="button"
+          id="btn-toggle-perf"
+          class="hud-btn hud-btn--accent"
+          aria-pressed="true"
+          title="Alternar monitor de rendimiento (Tecla P)"
+        >
+          Perf HUD
+        </button>
+      </div>
+    </header>
+
+    <!-- Carried Item / Crate Status Card -->
+    <aside id="carried-hud" class="carried-card" aria-live="polite">
+      <div class="carried-card__title">MANOS LIBRES</div>
+      <div id="carried-summary" class="carried-card__body">
+        Acércate a una caja de mercancía o a un estante para interactuar.
+      </div>
+    </aside>
+
+    <!-- Dev Performance Monitor Container -->
+    <aside id="perf-monitor-panel" class="perf-panel" aria-live="polite"></aside>
+
+    <!-- Mobile Touch Controls (shown on touch/compact viewports during first-person mode) -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Controles táctiles">
+      <div id="touch-stick-zone" class="touch-stick-zone" aria-label="Mover">
+        <div id="touch-stick-base" class="touch-stick-base">
+          <div id="touch-stick-knob" class="touch-stick-knob"></div>
+        </div>
+      </div>
+
+      <div id="touch-look-zone" class="touch-look-zone" aria-label="Girar cámara">
+        <span class="touch-look-hint">Arrastra aquí para mirar</span>
+      </div>
+
+      <div class="touch-action-stack">
+        <button type="button" id="btn-touch-interact" class="touch-btn touch-btn--primary">
+          Tomar / Colocar
+        </button>
+        <button type="button" id="btn-touch-drop" class="touch-btn">
+          Soltar
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Interaction Prompt & Status Footer -->
+    <div class="hud-bottom">
+      <div id="interaction-prompt" class="interaction-prompt hidden" role="status" aria-live="polite"></div>
+      <footer class="hud-footer">
+        <span id="hud-status-text">Inicializando motor 3D...</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- WebGL / Startup Diagnostic Fallback Screen -->
+  <section id="webgl-fallback" class="fallback-screen hidden" role="alert">
+    <div class="fallback-card">
+      <div class="fallback-card__icon">!</div>
+      <h2 id="fallback-title">Gráficos 3D No Disponibles</h2>
+      <p id="fallback-description">
+        <strong>Supermercado</strong> requiere soporte para <strong>WebGL 2.0</strong> o
+        <strong>WebGL 1.0</strong> con aceleración por hardware para renderizar el entorno 3D.
+      </p>
+      <div class="fallback-diagnostics">
+        <h3>Diagnóstico del Navegador</h3>
+        <ul id="webgl-diagnostic-list"></ul>
+      </div>
+      <p class="fallback-hint">
+        Verifica que la aceleración por hardware esté activada en la configuración de tu navegador o
+        actualiza los controladores gráficos del dispositivo.
+      </p>
+    </div>
+  </section>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
+=== END FILE ===
+
+FILE: src/main.js
+=== BEGIN FILE ===
+import * as THREE from 'three';
+import { EventBus } from './core/EventBus.js';
+import { GameState } from './core/GameState.js';
+import { PerfMonitor } from './core/PerfMonitor.js';
+import { StoreShell } from './world/StoreShell.js';
+import { FurnitureRegistry } from './world/FurnitureRegistry.js';
+import { PhysicsWorld } from './physics/PhysicsWorld.js';
+import { CameraController } from './player/CameraController.js';
+import { PlayerController } from './player/PlayerController.js';
+import { ProductCatalog } from './store/ProductCatalog.js';
+import { InstancedProductRenderer } from './store/InstancedProductRenderer.js';
+import { ShelfSystem } from './store/ShelfSystem.js';
+import { InventorySystem } from './store/InventorySystem.js';
+import { InteractionSystem } from './player/InteractionSystem.js';
+
+let activeAppInstance = null;
+
+const INSPECTION_CAMERAS = {
+  entrance: {
+    pos: [1.5, 1.65, 6.8],
+    target: [-0.4, 1.35, -1.0],
+    label: 'Vista de entrada mirando hacia los pasillos y caja'
+  },
+  aisle: {
+    pos: [0.0, 1.65, 2.6],
+    target: [0.0, 1.25, -4.5],
+    label: 'Pasillo central entre góndolas de abarrotes'
+  },
+  coolers: {
+    pos: [2.6, 1.65, -2.2],
+    target: [5.4, 1.35, -3.4],
+    label: 'Zona de neveras de bebidas frías'
+  },
+  checkout: {
+    pos: [-1.2, 1.65, 6.2],
+    target: [-3.3, 1.05, 4.8],
+    label: 'Puesto de pago (Caja 01 y datáfono)'
+  },
+  overview: {
+    pos: [4.8, 2.85, 6.9],
+    target: [-1.2, 1.0, -1.5],
+    label: 'Panorámica general del autoservicio'
+  }
+};
+
+function setLoadingProgress(percent, stepMessage) {
+  const overlay = document.getElementById('loading-overlay');
+  const bar = document.getElementById('loading-progress-bar');
+  const stepEl = document.getElementById('loading-step-text');
+  const progressBar = overlay ? overlay.querySelector('[role="progressbar"]') : null;
+
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  if (bar) bar.style.width = `${clamped}%`;
+  if (progressBar) progressBar.setAttribute('aria-valuenow', String(clamped));
+  if (stepEl && stepMessage) stepEl.textContent = stepMessage;
+}
+
+function hideLoadingOverlay() {
+  setLoadingProgress(100, 'Listo.');
+  const overlay = document.getElementById('loading-overlay');
+  if (overlay) {
+    overlay.classList.add('hidden');
+    overlay.setAttribute('aria-busy', 'false');
+  }
+}
+
+function detectWebGLCapabilities() {
+  const probeCanvas = document.createElement('canvas');
+  let gl = null;
+  let version = null;
+
+  try {
+    gl = probeCanvas.getContext('webgl2', { antialias: true });
+    if (gl) {
+      version = 'WebGL 2.0';
+    } else {
+      gl =
+        probeCanvas.getContext('webgl', { antialias: true }) ||
+        probeCanvas.getContext('experimental-webgl');
+      if (gl) {
+        version = 'WebGL 1.0';
+      }
+    }
+  } catch (err) {
+    console.warn('[Bootstrap] WebGL context probe threw:', err);
+  }
+
+  let rendererInfo = 'Desconocido';
+  if (gl) {
+    try {
+      const debugExt = gl.getExtension('WEBGL_debug_renderer_info');
+      if (debugExt) {
+        rendererInfo = gl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) || 'WebGL estándar';
+      } else {
+        rendererInfo = gl.getParameter(gl.RENDERER) || 'WebGL estándar';
+      }
+    } catch (err) {
+      console.warn('[Bootstrap] WebGL renderer info query failed:', err);
+    }
+  }
+
+  return {
+    supported: Boolean(gl),
+    version,
+    rendererInfo,
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Desconocido'
+  };
+}
+
+function escapeHTML(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showDiagnosticFallback({ title, description, items }) {
+  const loadingOverlay = document.getElementById('loading-overlay');
+  const hudRoot = document.getElementById('hud-root');
+  const crosshair = document.getElementById('fp-crosshair');
+  const touchControls = document.getElementById('touch-controls');
+  const fallbackEl = document.getElementById('webgl-fallback');
+  const titleEl = document.getElementById('fallback-title');
+  const descEl = document.getElementById('fallback-description');
+  const diagList = document.getElementById('webgl-diagnostic-list');
+
+  if (loadingOverlay) loadingOverlay.classList.add('hidden');
+  if (hudRoot) hudRoot.classList.add('hidden');
+  if (crosshair) crosshair.classList.add('hidden');
+  if (touchControls) touchControls.classList.add('hidden');
+  if (fallbackEl) fallbackEl.classList.remove('hidden');
+  if (titleEl) titleEl.textContent = title;
+  if (descEl) descEl.textContent = description;
+
+  if (diagList) {
+    diagList.innerHTML = items.map((line) => `<li>${escapeHTML(line)}</li>`).join('');
+  }
+}
+
+function isEditableTarget(event) {
+  const target = event.target;
+  if (!target || !(target instanceof Element)) return false;
+
+  if (target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) {
+    return true;
+  }
+
+  const tagName = target.tagName;
+  if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') {
+    return true;
+  }
+
+  return Boolean(target.isContentEditable);
+}
+
+class SupermercadoApp {
+  constructor(caps) {
+    this.caps = caps;
+    this.eventBus = new EventBus();
+    this.gameState = new GameState(this.eventBus);
+
+    this.viewportEl = document.getElementById('app-viewport');
+    this.statusEl = document.getElementById('hud-status-text');
+    this.promptEl = document.getElementById('interaction-prompt');
+    this.carriedEl = document.getElementById('carried-summary');
+    this.crosshairEl = document.getElementById('fp-crosshair');
+
+    if (!this.viewportEl) {
+      throw new Error('Contenedor #app-viewport no encontrado en el DOM.');
+    }
+
+    setLoadingProgress(35, 'Configurando renderizador WebGL y cámara...');
+    this._initRendererAndScene();
+
+    setLoadingProgress(65, 'Construyendo tienda, estanterías, cajas y colisiones...');
+    this._buildStoreAndGameplay();
+
+    setLoadingProgress(85, 'Inicializando HUD y monitor de rendimiento...');
+    this._initPerfMonitor();
+    this._bindHUDControls();
+    this._syncCarriedHUD();
+
+    // Start directly in first-person mode for immediate playability
+    this._setViewMode('first-person');
+
+    this._lastTimeMs = performance.now();
+    this._rafId = null;
+    this._disposed = false;
+  }
+
+  _initRendererAndScene() {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0xdce8f2);
+    this.scene.fog = new THREE.Fog(0xdce8f2, 18, 34);
+
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+
+    this.camera = new THREE.PerspectiveCamera(65, width / height, 0.1, 60);
+
+    // Cap pixel ratio for smooth mobile Android performance
+    const cappedDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setPixelRatio(cappedDpr);
+    this.renderer.setSize(width, height);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    this.viewportEl.replaceChildren(this.renderer.domElement);
+
+    this._handleResize = () => this._onResize();
+    this._handleContextLost = (event) => {
+      event.preventDefault();
+      this._stopLoop();
+      showDiagnosticFallback({
+        title: 'Contexto WebGL Perdido',
+        description:
+          'El navegador interrumpió el contexto gráfico WebGL. Recarga la página para restaurar la sesión.',
+        items: [
+          `Backend previo: ${this.caps.version || 'Desconocido'}`,
+          `GPU / Renderer: ${this.caps.rendererInfo}`,
+          `Resolución: ${window.innerWidth}x${window.innerHeight}`,
+          `Ruta: ${window.location.pathname}`
+        ]
+      });
+    };
+
+    window.addEventListener('resize', this._handleResize);
+    this.renderer.domElement.addEventListener('webglcontextlost', this._handleContextLost, false);
+  }
+
+  _buildStoreAndGameplay() {
+    const dims = this.gameState.getSlice('world');
+
+    this.storeShell = new StoreShell(this.scene, dims);
+    this.storeShell.build();
+
+    this.furnitureRegistry = new FurnitureRegistry(this.scene);
+    this.furnitureRegistry.buildDefaultLayout();
+
+    this.physicsWorld = new PhysicsWorld({ playerRadius: 0.35, playerHeight: 1.72 });
+    this.physicsWorld.setStaticColliders([
+      ...this.storeShell.wallColliders,
+      ...this.furnitureRegistry.getAllColliders()
+    ]);
+
+    this.productCatalog = new ProductCatalog();
+    this.productRenderer = new InstancedProductRenderer(this.scene, this.productCatalog);
+
+    this.shelfSystem = new ShelfSystem({
+      gameState: this.gameState,
+      furnitureRegistry: this.furnitureRegistry,
+      catalog: this.productCatalog,
+      productRenderer: this.productRenderer
+    });
+    this.shelfSystem.initializeFromRegistry();
+
+    this.inventorySystem = new InventorySystem({
+      scene: this.scene,
+      gameState: this.gameState,
+      catalog: this.productCatalog,
+      shelfSystem: this.shelfSystem
+    });
+    this.inventorySystem.spawnInitialCrates();
+    this.physicsWorld.setDynamicColliders(this.inventorySystem.getCrateColliders());
+
+    const touchLookZone = document.getElementById('touch-look-zone');
+    this.cameraController = new CameraController(this.camera, this.renderer.domElement, touchLookZone);
+
+    this.playerController = new PlayerController({
+      physicsWorld: this.physicsWorld,
+      cameraController: this.cameraController,
+      gameState: this.gameState,
+      touchElements: {
+        stickZone: document.getElementById('touch-stick-zone'),
+        stickBase: document.getElementById('touch-stick-base'),
+        stickKnob: document.getElementById('touch-stick-knob')
+      }
+    });
+
+    this.interactionSystem = new InteractionSystem({
+      scene: this.scene,
+      camera: this.camera,
+      furnitureRegistry: this.furnitureRegistry,
+      inventorySystem: this.inventorySystem,
+      shelfSystem: this.shelfSystem,
+      catalog: this.productCatalog,
+      eventBus: this.eventBus
+    });
+
+    this.eventBus.on('state:carriedChanged', () => {
+      this._syncCarriedHUD();
+      this.physicsWorld.setDynamicColliders(this.inventorySystem.getCrateColliders());
+    });
+
+    const totalColliders =
+      this.storeShell.wallColliders.length + this.furnitureRegistry.getAllColliders().length;
+
+    this.gameState.setWorldReady({
+      isBuilt: true,
+      furnitureCount: this.furnitureRegistry.entries.size,
+      colliderCount: totalColliders
+    });
+  }
+
+  _initPerfMonitor() {
+    const panelEl = document.getElementById('perf-monitor-panel');
+    this.perfMonitor = new PerfMonitor({
+      container: panelEl,
+      renderer: this.renderer,
+      backendLabel: this.caps.version || 'WebGL',
+      initiallyVisible: true
+    });
+  }
+
+  _syncCarriedHUD() {
+    if (!this.carriedEl) return;
+    const carried = this.inventorySystem.getCarried();
+    if (!carried) {
+      this.carriedEl.textContent =
+        'Manos libres · WASD/Stick mover · E/Clic tomar o colocar · Q soltar';
+      return;
+    }
+
+    const sku = this.productCatalog.getProduct(carried.skuId);
+    const skuName = sku ? sku.name : carried.skuId;
+    const priceText = sku ? ` ($${sku.priceCOP.toLocaleString('es-CO')})` : '';
+    const kindLabel = carried.kind === 'crate' ? 'Caja' : 'Producto';
+    this.carriedEl.textContent =
+      `Llevando ${kindLabel}: ${skuName}${priceText} · ${carried.count} und · Apunta a un estante y presiona E / Clic`;
+  }
+
+  _setStatus(text) {
+    if (this.statusEl) {
+      this.statusEl.textContent = text;
+    }
+  }
+
+  _setViewMode(mode) {
+    const fpBtn = document.getElementById('btn-toggle-fp');
+    const presetButtons = document.querySelectorAll('.camera-presets [data-view]');
+    const touchControls = document.getElementById('touch-controls');
+
+    if (mode === 'first-person') {
+      this.gameState.setViewMode('first-person');
+      presetButtons.forEach((b) => b.classList.remove('is-active'));
+      if (fpBtn) {
+        fpBtn.classList.add('is-active');
+        fpBtn.setAttribute('aria-pressed', 'true');
+      }
+      if (this.crosshairEl) {
+        this.crosshairEl.classList.remove('hidden');
+      }
+      if (touchControls) {
+        const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        touchControls.classList.toggle('hidden', !isTouch);
+      }
+      this.playerController.enable();
+      this._setStatus(
+        'Primera persona activa · Clic en escena para bloquear ratón · WASD mover · E/Clic actuar · V vista'
+      );
+    } else {
+      this.gameState.setViewMode('inspection');
+      this.playerController.disable();
+      if (fpBtn) {
+        fpBtn.classList.remove('is-active');
+        fpBtn.setAttribute('aria-pressed', 'false');
+      }
+      if (this.crosshairEl) {
+        this.crosshairEl.classList.add('hidden');
+      }
+      if (this.promptEl) {
+        this.promptEl.classList.add('hidden');
+      }
+      if (touchControls) {
+        touchControls.classList.add('hidden');
+      }
+      this._applyCameraPreset(this.gameState.getSlice('view').activePreset || 'entrance');
+    }
+  }
+
+  _bindHUDControls() {
+    const presetButtons = document.querySelectorAll('.camera-presets [data-view]');
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const presetId = btn.getAttribute('data-view');
+        if (!presetId || !INSPECTION_CAMERAS[presetId]) return;
+
+        this.gameState.setCameraPreset(presetId);
+        this._setViewMode('inspection');
+        presetButtons.forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        this._applyCameraPreset(presetId);
+      });
+    });
+
+    const fpBtn = document.getElementById('btn-toggle-fp');
+    if (fpBtn) {
+      fpBtn.addEventListener('click', () => {
+        const current = this.gameState.getSlice('view').mode;
+        this._setViewMode(current === 'first-person' ? 'inspection' : 'first-person');
+      });
+    }
+
+    const perfBtn = document.getElementById('btn-toggle-perf');
+    const togglePerf = () => {
+      const isVisible = this.perfMonitor.setVisible();
+      if (perfBtn) {
+        perfBtn.setAttribute('aria-pressed', String(isVisible));
+      }
+    };
+
+    if (perfBtn) {
+      perfBtn.addEventListener('click', togglePerf);
+    }
+
+    const triggerInteract = () => {
+      if (this.gameState.getSlice('view').mode !== 'first-person') return;
+      const res = this.interactionSystem.interact();
+      this._setStatus(res.message);
+    };
+
+    const triggerDrop = () => {
+      if (this.gameState.getSlice('view').mode !== 'first-person') return;
+      const pose = this.gameState.getSlice('player');
+      const res = this.interactionSystem.dropCarried(pose.x, pose.z, pose.yaw);
+      this._setStatus(res.message);
+    };
+
+    const touchInteractBtn = document.getElementById('btn-touch-interact');
+    if (touchInteractBtn) {
+      touchInteractBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        triggerInteract();
+      });
+    }
+
+    const touchDropBtn = document.getElementById('btn-touch-drop');
+    if (touchDropBtn) {
+      touchDropBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        triggerDrop();
+      });
+    }
+
+    this.renderer.domElement.addEventListener('mousedown', (e) => {
+      if (this.gameState.getSlice('view').mode !== 'first-person') return;
+      if (e.button === 0) {
+        if (document.pointerLockElement !== this.renderer.domElement) {
+          this.cameraController.requestPointerLock();
+        }
+        triggerInteract();
+      } else if (e.button === 2) {
+        e.preventDefault();
+        triggerDrop();
+      }
+    });
+
+    this.renderer.domElement.addEventListener('contextmenu', (e) => {
+      if (this.gameState.getSlice('view').mode === 'first-person') {
+        e.preventDefault();
+      }
+    });
+
+    this._handleKeyDown = (e) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditableTarget(e)) return;
+
+      if (e.key === 'p' || e.key === 'P') {
+        togglePerf();
+      } else if (e.key === 'v' || e.key === 'V') {
+        const current = this.gameState.getSlice('view').mode;
+        this._setViewMode(current === 'first-person' ? 'inspection' : 'first-person');
+      } else if (e.code === 'KeyE' || e.code === 'KeyF') {
+        triggerInteract();
+      } else if (e.code === 'KeyQ' || e.code === 'KeyG') {
+        triggerDrop();
+      }
+    };
+
+    window.addEventListener('keydown', this._handleKeyDown);
+  }
+
+  _applyCameraPreset(presetId) {
+    const spec = INSPECTION_CAMERAS[presetId] || INSPECTION_CAMERAS.entrance;
+    this.camera.position.set(...spec.pos);
+    this.camera.lookAt(...spec.target);
+    this._setStatus(spec.label);
+  }
+
+  _onResize() {
+    if (this._disposed) return;
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height);
+  }
+
+  _stopLoop() {
+    this._disposed = true;
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+    if (this.playerController) {
+      this.playerController.disable();
+      this.playerController.dispose();
+    }
+  }
+
+  start() {
+    if (this._rafId !== null) return;
+
+    const tick = (nowMs) => {
+      if (this._disposed) return;
+      this._rafId = requestAnimationFrame(tick);
+
+      const deltaSec = Math.min(Math.max(0, (nowMs - this._lastTimeMs) / 1000), 0.1);
+      this._lastTimeMs = nowMs;
+
+      if (this.gameState.getSlice('view').mode === 'first-person') {
+        this.playerController.update(deltaSec);
+        this.inventorySystem.updateHeldPreview(this.camera);
+
+        const targetInfo = this.interactionSystem.updateTarget();
+        if (this.crosshairEl) {
+          this.crosshairEl.classList.toggle('is-target', targetInfo.hasTarget);
+        }
+        if (this.promptEl) {
+          if (targetInfo.text) {
+            this.promptEl.textContent = targetInfo.text;
+            this.promptEl.classList.remove('hidden');
+          } else {
+            this.promptEl.classList.add('hidden');
+          }
+        }
+      } else {
+        this.inventorySystem.heldPreviewGroup.visible = false;
+      }
+
+      this.renderer.render(this.scene, this.camera);
+      this.perfMonitor.update(deltaSec);
+    };
+
+    hideLoadingOverlay();
+    this._rafId = requestAnimationFrame(tick);
+  }
+}
+
+function bootstrap() {
+  if (activeAppInstance) {
+    return;
+  }
+
+  try {
+    setLoadingProgress(15, 'Comprobando soporte WebGL 2.0 / 1.0 y CDN de Three.js...');
+    if (!THREE || !THREE.WebGLRenderer) {
+      throw new Error(
+        'No se cargó Three.js 0.169.0 desde el importmap (verifica conexión a cdn.jsdelivr.net).'
+      );
+    }
+
+    const caps = detectWebGLCapabilities();
+    if (!caps.supported) {
+      showDiagnosticFallback({
+        title: 'Gráficos 3D No Disponibles',
+        description:
+          'Supermercado requiere soporte para WebGL 2.0 o WebGL 1.0 con aceleración por hardware para renderizar el entorno 3D.',
+        items: [
+          'WebGL 2.0: No disponible',
+          'WebGL 1.0: No disponible',
+          `GPU / Renderer: ${caps.rendererInfo}`,
+          `Resolución pantalla: ${window.innerWidth}x${window.innerHeight}`,
+          `Ruta: ${window.location.pathname}`,
+          `Plataforma: ${caps.userAgent}`
+        ]
+      });
+      return;
+    }
+
+    const app = new SupermercadoApp(caps);
+    activeAppInstance = app;
+    app.start();
+  } catch (err) {
+    console.error('[Bootstrap] Error fatal al inicializar Supermercado:', err);
+    showDiagnosticFallback({
+      title: 'Error al Iniciar Supermercado',
+      description:
+        'Ocurrió un error al cargar un módulo ES6, una dependencia externa o al inicializar la escena WebGL.',
+      items: [
+        `Error: ${err && err.message ? err.message : String(err)}`,
+        `Ruta actual: ${window.location.pathname}`,
+        `Resolución pantalla: ${window.innerWidth}x${window.innerHeight}`,
+        `Plataforma: ${typeof navigator !== 'undefined' ? navigator.userAgent : 'Desconocido'}`
+      ]
+    });
+  }
+}
+
+window.addEventListener('error', (event) => {
+  if (activeAppInstance) return;
+  showDiagnosticFallback({
+    title: 'Error de Carga de Script o Módulo',
+    description:
+      'No se pudo cargar o ejecutar un módulo requerido o dependencia externa de la aplicación.',
+    items: [
+      `Mensaje: ${event.message || 'Error desconocido'}`,
+      `Archivo: ${event.filename || 'N/A'}${event.lineno ? `:${event.lineno}` : ''}`,
+      `Ruta actual: ${window.location.pathname}`
+    ]
+  });
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  if (activeAppInstance) return;
+  const reason = event.reason instanceof Error ? event.reason.message : String(event.reason);
+  showDiagnosticFallback({
+    title: 'Error Asíncrono de Inicialización',
+    description:
+      'Una promesa durante el arranque (por ejemplo, carga de módulos o red) falló antes de mostrar la tienda.',
+    items: [`Motivo: ${reason}`, `Ruta actual: ${window.location.pathname}`]
+  });
+});
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', bootstrap, { once: true });
+} else {
+  bootstrap();
+}
+=== END FILE ===
+
+FILE: src/store/InstancedProductRenderer.js
+=== BEGIN FILE ===
+import * as THREE from 'three';
+
+/**
+ * InstancedProductRenderer.js
+ * Renders stocked shelf/cooler items efficiently using one THREE.InstancedMesh per SKU.
+ */
+export class InstancedProductRenderer {
+  static MAX_PER_SKU = 96;
+
+  /**
+   * @param {THREE.Scene} scene
+   * @param {import('./ProductCatalog.js').ProductCatalog} catalog
+   */
+  constructor(scene, catalog) {
+    this.scene = scene;
+    this.catalog = catalog;
+
+    this.group = new THREE.Group();
+    this.group.name = 'StockedProductsInstanced';
+    this.scene.add(this.group);
+
+    /** @type {Map<string, { mesh: THREE.InstancedMesh, capacity: number }>} */
+    this._entries = new Map();
+    this._dummy = new THREE.Object3D();
+
+    for (const sku of this.catalog.getAllProducts()) {
+      this._createEntryForSku(sku.id, InstancedProductRenderer.MAX_PER_SKU);
+    }
+  }
+
+  _createEntryForSku(skuId, capacity) {
+    const mat = this.catalog.getMaterial(skuId);
+    const instMesh = new THREE.InstancedMesh(
+      this.catalog.sharedBoxGeo,
+      mat,
+      Math.max(1, capacity)
+    );
+    instMesh.name = `Instanced_${skuId}`;
+    instMesh.count = 0;
+    instMesh.castShadow = true;
+    instMesh.receiveShadow = true;
+    instMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.group.add(instMesh);
+    this._entries.set(skuId, { mesh: instMesh, capacity: Math.max(1, capacity) });
+  }
+
+  _ensureCapacity(skuId, requiredCount) {
+    const current = this._entries.get(skuId);
+    if (!current) {
+      this._createEntryForSku(skuId, Math.max(InstancedProductRenderer.MAX_PER_SKU, requiredCount));
+      return this._entries.get(skuId).mesh;
+    }
+    if (requiredCount <= current.capacity) {
+      return current.mesh;
+    }
+
+    // Grow capacity while preserving shared catalog geometry and material
+    const nextCapacity = Math.max(requiredCount, current.capacity * 2);
+    this.group.remove(current.mesh);
+    if (typeof current.mesh.dispose === 'function') {
+      current.mesh.dispose();
+    }
+    this._createEntryForSku(skuId, nextCapacity);
+    return this._entries.get(skuId).mesh;
+  }
+
+  /**
+   * Rebuild instance transforms from current shelf slot state.
+   * @param {Map<string, { furnitureId: string, skuId: string|null, count: number, capacity: number }>} slots
+   * @param {import('../world/FurnitureRegistry.js').FurnitureRegistry} furnitureRegistry
+   */
+  rebuildFromSlots(slots, furnitureRegistry) {
+    /** @type {Map<string, Array<{ x: number, y: number, z: number, sx: number, sy: number, sz: number, rotY: number }>>} */
+    const placementsBySku = new Map();
+    for (const sku of this.catalog.getAllProducts()) {
+      placementsBySku.set(sku.id, []);
+    }
+
+    for (const [furnitureId, slot] of slots.entries()) {
+      if (!slot.skuId || slot.count <= 0) continue;
+      const sku = this.catalog.getProduct(slot.skuId);
+      const entry = furnitureRegistry.entries.get(furnitureId);
+      if (!sku || !entry || !entry.shelfSpec) continue;
+
+      const list = placementsBySku.get(slot.skuId);
+      if (!list) continue;
+
+      const { displayCenter, spanX, spanZ, columns } = entry.shelfSpec;
+      const cols = Math.max(2, Math.min(columns || 6, 8));
+      const rows = Math.max(1, Math.ceil(slot.count / cols));
+
+      for (let idx = 0; idx < slot.count; idx++) {
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+
+        const colT = cols > 1 ? c / (cols - 1) - 0.5 : 0;
+        const rowT = rows > 1 ? r / (rows - 1) - 0.5 : 0;
+
+        const localX = colT * Math.max(0.18, spanX - sku.width);
+        const localZ = rowT * Math.max(0.14, spanZ - sku.depth);
+
+        list.push({
+          x: displayCenter.x + localX,
+          y: displayCenter.y + sku.height / 2,
+          z: displayCenter.z + localZ,
+          sx: sku.width,
+          sy: sku.height,
+          sz: sku.depth,
+          rotY: (c % 2 === 0 ? 0.04 : -0.04)
+        });
+      }
+    }
+
+    for (const [skuId, items] of placementsBySku.entries()) {
+      const mesh = this._ensureCapacity(skuId, items.length);
+      mesh.count = items.length;
+
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        this._dummy.position.set(it.x, it.y, it.z);
+        this._dummy.rotation.set(0, it.rotY, 0);
+        this._dummy.scale.set(it.sx, it.sy, it.sz);
+        this._dummy.updateMatrix();
+        mesh.setMatrixAt(i, this._dummy.matrix);
+      }
+
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Return how many items of `skuId` are actually rendered.
+   * @param {string} skuId
+   * @returns {number}
+   */
+  getRenderedCount(skuId) {
+    const entry = this._entries.get(skuId);
+    return entry ? entry.mesh.count : 0;
+  }
+}
+=== END FILE ===
+
+FILE: src/store/ShelfSystem.js
+=== BEGIN FILE ===
+import * as THREE from 'three';
+
+/**
+ * ShelfSystem.js
+ * Manages live shelf & beverage cooler slot inventory in GameState, updates
+ * InstancedProductRenderer meshes, and renders dynamic COP price/stock badges
+ * on fixtures so stocking or picking items immediately changes the 3D store.
+ */
+export class ShelfSystem {
+  /**
+   * @param {object} options
+   * @param {import('../core/GameState.js').GameState} options.gameState
+   * @param {import('../world/FurnitureRegistry.js').FurnitureRegistry} options.furnitureRegistry
+   * @param {import('./ProductCatalog.js').ProductCatalog} options.catalog
+   * @param {import('./InstancedProductRenderer.js').InstancedProductRenderer} options.productRenderer
+   */
+  constructor({ gameState, furnitureRegistry, catalog, productRenderer }) {
+    this.gameState = gameState;
+    this.furnitureRegistry = furnitureRegistry;
+    this.catalog = catalog;
+    this.productRenderer = productRenderer;
+
+    /** @type {Map<string, { furnitureId: string, skuId: string|null, count: number, capacity: number }>} */
+    this.slots = new Map();
+
+    this._tagGroup = new THREE.Group();
+    this._tagGroup.name = 'ShelfPriceTags';
+    this.furnitureRegistry.rootGroup.add(this._tagGroup);
+
+    /** @type {Map<string, { canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, texture: THREE.CanvasTexture, meshes: THREE.Mesh[], geometry: THREE.PlaneGeometry, material: THREE.MeshBasicMaterial }>} */
+    this._tagSprites = new Map();
+  }
+
+  initializeFromRegistry() {
+    this.disposeTags();
+
+    for (const [id, entry] of this.furnitureRegistry.entries.entries()) {
+      if (!entry.shelfSpec) continue;
+      const spec = entry.shelfSpec;
+      const validSku =
+        spec.defaultSkuId && this.catalog.getProduct(spec.defaultSkuId) ? spec.defaultSkuId : null;
+      const initialCount = validSku ? Math.min(spec.capacity, Math.max(0, spec.initialCount || 0)) : 0;
+
+      const slotRecord = {
+        furnitureId: id,
+        skuId: validSku,
+        count: initialCount,
+        capacity: spec.capacity
+      };
+      this.slots.set(id, slotRecord);
+      this.gameState.setShelfSlot(id, slotRecord);
+      this._createPriceTag(entry);
+    }
+
+    this.refreshVisuals();
+  }
+
+  _createPriceTag(entry) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    // Each price tag owns its own geometry & material so disposeTags() never frees shared resources
+    const geometry = new THREE.PlaneGeometry(0.46, 0.17);
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      side: THREE.DoubleSide
+    });
+
+    const { bounds } = entry;
+    const midX = (bounds.minX + bounds.maxX) / 2;
+    const midZ = (bounds.minZ + bounds.maxZ) / 2;
+    const tagY = Math.min(bounds.maxY - 0.14, 1.48);
+
+    const meshes = [];
+    const addTagMesh = (x, y, z, rotY) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = rotY;
+      this._tagGroup.add(mesh);
+      meshes.push(mesh);
+    };
+
+    if (entry.type === 'wall_shelf' && idMatches(entry.id, 'west')) {
+      addTagMesh(bounds.maxX + 0.02, tagY, midZ, Math.PI / 2);
+    } else if (entry.type === 'wall_shelf' && idMatches(entry.id, 'rear')) {
+      addTagMesh(midX, tagY, bounds.maxZ + 0.02, 0);
+    } else if (entry.type === 'refrigerator' && idMatches(entry.id, 'east')) {
+      addTagMesh(bounds.minX - 0.02, tagY, midZ, -Math.PI / 2);
+    } else if (entry.type === 'refrigerator' && idMatches(entry.id, 'rear')) {
+      addTagMesh(midX, tagY, bounds.maxZ + 0.02, 0);
+    } else {
+      // Double-sided gondolas face both +X and -X aisles
+      addTagMesh(bounds.maxX + 0.02, tagY, midZ, Math.PI / 2);
+      addTagMesh(bounds.minX - 0.02, tagY, midZ, -Math.PI / 2);
+    }
+
+    this._tagSprites.set(entry.id, { canvas, ctx, texture, meshes, geometry, material });
+  }
+
+  _redrawPriceTag(furnitureId, slot) {
+    const tag = this._tagSprites.get(furnitureId);
+    if (!tag) return;
+
+    const { ctx, texture } = tag;
+    ctx.fillStyle = '#181c22';
+    ctx.fillRect(0, 0, 256, 96);
+
+    ctx.strokeStyle = slot.count > 0 ? '#f5b041' : '#6c757d';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(4, 4, 248, 88);
+
+    if (!slot.skuId || slot.count <= 0) {
+      ctx.fillStyle = '#b0bac5';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VACÍO', 128, 42);
+      ctx.font = '18px monospace';
+      ctx.fillText(`0 / ${slot.capacity}`, 128, 72);
+    } else {
+      const sku = this.catalog.getProduct(slot.skuId);
+      ctx.fillStyle = '#f5b041';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(sku ? sku.shortLabel : slot.skuId, 128, 34);
+
+      ctx.fillStyle = '#2ecc71';
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText(
+        sku ? `$ ${sku.priceCOP.toLocaleString('es-CO')} · ${slot.count}/${slot.capacity}` : `${slot.count}`,
+        128,
+        68
+      );
+    }
+
+    texture.needsUpdate = true;
+  }
+
+  getSlot(furnitureId) {
+    const slot = this.slots.get(furnitureId);
+    return slot ? { ...slot } : null;
+  }
+
+  /**
+   * Place up to `amount` units of `skuId` onto `furnitureId`.
+   * Returns how many units were actually placed.
+   */
+  stockProduct(furnitureId, skuId, amount = 1) {
+    const slot = this.slots.get(furnitureId);
+    const sku = this.catalog.getProduct(skuId);
+    if (!slot || !sku || amount <= 0) return 0;
+
+    if (slot.count > 0 && slot.skuId && slot.skuId !== skuId) {
+      return 0;
+    }
+
+    const spaceLeft = Math.max(0, slot.capacity - slot.count);
+    const added = Math.min(spaceLeft, Math.floor(amount));
+    if (added <= 0) return 0;
+
+    slot.skuId = skuId;
+    slot.count += added;
+
+    this.gameState.setShelfSlot(furnitureId, slot);
+    this.refreshVisuals();
+    return added;
+  }
+
+  /**
+   * Take up to `amount` units from `furnitureId`.
+   * Returns `{ skuId, taken }`.
+   */
+  takeProduct(furnitureId, amount = 1) {
+    const slot = this.slots.get(furnitureId);
+    if (!slot || slot.count <= 0 || !slot.skuId || amount <= 0) {
+      return { skuId: null, taken: 0 };
+    }
+
+    const taken = Math.min(slot.count, Math.floor(amount));
+    const skuId = slot.skuId;
+    slot.count -= taken;
+    if (slot.count <= 0) {
+      slot.count = 0;
+      slot.skuId = null;
+    }
+
+    this.gameState.setShelfSlot(furnitureId, slot);
+    this.refreshVisuals();
+    return { skuId, taken };
+  }
+
+  refreshVisuals() {
+    this.productRenderer.rebuildFromSlots(this.slots, this.furnitureRegistry);
+    for (const [id, slot] of this.slots.entries()) {
+      this._redrawPriceTag(id, slot);
+    }
+  }
+
+  /**
+   * Dispose dynamically created price-tag geometries, materials, textures, and meshes.
+   */
+  disposeTags() {
+    for (const tag of this._tagSprites.values()) {
+      for (const mesh of tag.meshes) {
+        this._tagGroup.remove(mesh);
+      }
+      if (tag.geometry) tag.geometry.dispose();
+      if (tag.material) tag.material.dispose();
+      if (tag.texture) tag.texture.dispose();
+    }
+    this._tagSprites.clear();
+  }
+
+  dispose() {
+    this.disposeTags();
+    if (this._tagGroup && this._tagGroup.parent) {
+      this._tagGroup.parent.remove(this._tagGroup);
+    }
+  }
+}
+
+function idMatches(id, needle) {
+  return typeof id === 'string' && id.includes(needle);
+}
+=== END FILE ===
+
+FILE: src/store/InventorySystem.js
+=== BEGIN FILE ===
+import * as THREE from 'three';
+
+/**
+ * InventorySystem.js
+ * Manages physical delivery crates ("Cajas de mercancía") in the store and
+ * the player's carried state (empty hands, carrying a delivery crate, or carrying
+ * individual product units) synchronized with GameState.
+ */
+export class InventorySystem {
+  /**
+   * @param {object} options
+   * @param {THREE.Scene} options.scene
+   * @param {import('../core/GameState.js').GameState} options.gameState
+   * @param {import('./ProductCatalog.js').ProductCatalog} options.catalog
+   * @param {import('./ShelfSystem.js').ShelfSystem} options.shelfSystem
+   */
+  constructor({ scene, gameState, catalog, shelfSystem }) {
+    this.scene = scene;
+    this.gameState = gameState;
+    this.catalog = catalog;
+    this.shelfSystem = shelfSystem;
+
+    this.cratesGroup = new THREE.Group();
+    this.cratesGroup.name = 'DeliveryCrates';
+    this.scene.add(this.cratesGroup);
+
+    this.heldPreviewGroup = new THREE.Group();
+    this.heldPreviewGroup.name = 'PlayerHeldItem';
+    this.scene.add(this.heldPreviewGroup);
+
+    /**
+     * @type {Map<string, {
+     *   id: string,
+     *   label: string,
+     *   kind?: 'crate'|'loose_item',
+     *   skuId: string,
+     *   count: number,
+     *   x: number,
+     *   y: number,
+     *   z: number,
+     *   mesh: THREE.Group,
+     *   bounds: { minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number }
+     * }>}
+     */
+    this.crates = new Map();
+
+    this._cardboardMat = new THREE.MeshStandardMaterial({
+      color: 0xb68652,
+      roughness: 0.82,
+      metalness: 0.05
+    });
+    this._tapeMat = new THREE.MeshStandardMaterial({
+      color: 0xd9b36c,
+      roughness: 0.5
+    });
+  }
+
+  /**
+   * Spawn initial Colombian product delivery crates near the entrance / rear stockroom
+   * so players can pick them up and stock any shelf or cooler immediately.
+   */
+  spawnInitialCrates() {
+    const crateSpecs = [
+      { id: 'crate_arroz_1', label: 'Caja Arroz Diana', skuId: 'arroz_diana_1kg', count: 8, x: -0.2, z: 4.8 },
+      { id: 'crate_cafe_1', label: 'Caja Café Sello Rojo', skuId: 'cafe_sello_rojo_500g', count: 8, x: 0.45, z: 4.8 },
+      { id: 'crate_pan_1', label: 'Caja Harina P.A.N.', skuId: 'harina_pan_1kg', count: 8, x: 1.25, z: -6.6 },
+      { id: 'crate_pony_1', label: 'Caja Pony Malta', skuId: 'pony_malta_330', count: 8, x: 2.15, z: -6.6 },
+      { id: 'crate_leche_1', label: 'Caja Leche Alquería', skuId: 'leche_alqueria_1l', count: 8, x: 4.2, z: -5.8 }
+    ];
+
+    for (const spec of crateSpecs) {
+      this._createCrate(spec);
+    }
+
+    this._syncCarriedVisual(this.gameState.getSlice('player').carried);
+  }
+
+  _createCrate({ id, label, kind = 'crate', skuId, count, x, z }) {
+    const sku = this.catalog.getProduct(skuId);
+    const isLoose = kind === 'loose_item';
+
+    const w = isLoose && sku ? Math.max(0.14, sku.width * 1.15) : 0.44;
+    const h = isLoose && sku ? Math.max(0.14, sku.height * 1.15) : 0.34;
+    const d = isLoose && sku ? Math.max(0.14, sku.depth * 1.15) : 0.36;
+
+    const group = new THREE.Group();
+    group.name = id;
+    group.position.set(x, 0, z);
+
+    if (isLoose && sku) {
+      const itemMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sku.width, sku.height, sku.depth),
+        this.catalog.getMaterial(skuId)
+      );
+      itemMesh.position.y = sku.height / 2 + 0.015;
+      itemMesh.castShadow = true;
+      itemMesh.receiveShadow = true;
+      group.add(itemMesh);
+
+      const basePad = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.015, d),
+        this._tapeMat
+      );
+      basePad.position.y = 0.0075;
+      basePad.receiveShadow = true;
+      group.add(basePad);
+    } else {
+      const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this._cardboardMat);
+      boxMesh.position.y = h / 2;
+      boxMesh.castShadow = true;
+      boxMesh.receiveShadow = true;
+      group.add(boxMesh);
+
+      const tapeMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.004, 0.045, d + 0.004),
+        this._tapeMat
+      );
+      tapeMesh.position.y = h * 0.65;
+      group.add(tapeMesh);
+
+      if (sku) {
+        const swatch = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.14, 0.01),
+          this.catalog.getMaterial(skuId)
+        );
+        swatch.position.set(0, h * 0.42, d / 2 + 0.006);
+        group.add(swatch);
+      }
+    }
+
+    this.cratesGroup.add(group);
+
+    this.crates.set(id, {
+      id,
+      label,
+      kind,
+      skuId,
+      count,
+      x,
+      y: 0,
+      z,
+      mesh: group,
+      bounds: {
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minY: 0,
+        maxY: h,
+        minZ: z - d / 2,
+        maxZ: z + d / 2
+      }
+    });
+  }
+
+  /**
+   * Return dynamic AABBs for non-empty floor props (excluding currently carried crate).
+   */
+  getCrateColliders() {
+    const carried = this.gameState.getSlice('player').carried;
+    const activeCrateId = carried && carried.kind === 'crate' ? carried.crateId : null;
+
+    const list = [];
+    for (const crate of this.crates.values()) {
+      if (crate.id === activeCrateId) continue;
+      if (crate.count <= 0) continue;
+      list.push({
+        id: crate.id,
+        type: crate.kind || 'crate',
+        layer: 'DYNAMIC_PROP',
+        ...crate.bounds
+      });
+    }
+    return list;
+  }
+
+  getCarried() {
+    return this.gameState.getSlice('player').carried;
+  }
+
+  /**
+   * Pick up a non-empty crate or loose product from the floor.
+   */
+  pickUpCrate(crateId) {
+    const current = this.getCarried();
+    if (current) return false;
+
+    const crate = this.crates.get(crateId);
+    if (!crate || crate.count <= 0) return false;
+
+    const isLoose = crate.kind === 'loose_item';
+    const carriedPayload = isLoose
+      ? {
+          kind: 'item',
+          skuId: crate.skuId,
+          count: crate.count
+        }
+      : {
+          kind: 'crate',
+          crateId: crate.id,
+          skuId: crate.skuId,
+          count: crate.count
+        };
+
+    if (isLoose) {
+      if (crate.mesh && crate.mesh.parent) {
+        crate.mesh.parent.remove(crate.mesh);
+      }
+      this.crates.delete(crateId);
+    } else {
+      crate.mesh.visible = false;
+    }
+
+    this.gameState.setCarried(carriedPayload);
+    this._syncCarriedVisual(carriedPayload);
+    return true;
+  }
+
+  /**
+   * Pick up 1 product unit from a shelf or cooler into player hands.
+   */
+  pickUpFromShelf(furnitureId) {
+    const current = this.getCarried();
+    if (current) return null;
+
+    const { skuId, taken } = this.shelfSystem.takeProduct(furnitureId, 1);
+    if (!skuId || taken <= 0) return null;
+
+    const carriedPayload = {
+      kind: 'item',
+      skuId,
+      count: taken
+    };
+    this.gameState.setCarried(carriedPayload);
+    this._syncCarriedVisual(carriedPayload);
+    return carriedPayload;
+  }
+
+  /**
+   * Place carried item(s) onto a target shelf or cooler.
+   * Returns `{ placed: number, remaining?: number, reason?: string }`.
+   */
+  placeOnShelf(furnitureId) {
+    const current = this.getCarried();
+    if (!current || current.count <= 0) {
+      return { placed: 0, reason: 'No llevas productos en las manos.' };
+    }
+
+    const slot = this.shelfSystem.getSlot(furnitureId);
+    if (!slot) {
+      return { placed: 0, reason: 'Este mueble no admite mercancía.' };
+    }
+
+    if (slot.count > 0 && slot.skuId && slot.skuId !== current.skuId) {
+      const existingSku = this.catalog.getProduct(slot.skuId);
+      return {
+        placed: 0,
+        reason: `Espacio ocupado por ${existingSku ? existingSku.name : slot.skuId}.`
+      };
+    }
+
+    const spaceLeft = Math.max(0, slot.capacity - slot.count);
+    if (spaceLeft <= 0) {
+      return { placed: 0, reason: 'El estante está lleno.' };
+    }
+
+    const toPlace = current.kind === 'crate' ? Math.min(current.count, spaceLeft) : 1;
+    const placed = this.shelfSystem.stockProduct(furnitureId, current.skuId, toPlace);
+    if (placed <= 0) {
+      return { placed: 0, reason: 'No fue posible colocar el producto.' };
+    }
+
+    const remaining = current.count - placed;
+    if (remaining <= 0) {
+      if (current.kind === 'crate' && current.crateId && this.crates.has(current.crateId)) {
+        const crate = this.crates.get(current.crateId);
+        crate.count = 0;
+        crate.mesh.visible = true;
+      }
+      this.gameState.setCarried(null);
+      this._syncCarriedVisual(null);
+    } else {
+      const updated = { ...current, count: remaining };
+      if (current.kind === 'crate' && current.crateId && this.crates.has(current.crateId)) {
+        this.crates.get(current.crateId).count = remaining;
+      }
+      this.gameState.setCarried(updated);
+      this._syncCarriedVisual(updated);
+    }
+
+    return { placed, remaining };
+  }
+
+  /**
+   * Drop carried crate or single loose product onto the floor in front of the player at (dropX, dropZ).
+   */
+  dropCarriedAt(dropX, dropZ) {
+    const current = this.getCarried();
+    if (!current || current.count <= 0) return false;
+
+    if (current.kind === 'crate' && current.crateId && this.crates.has(current.crateId)) {
+      const crate = this.crates.get(current.crateId);
+      crate.x = dropX;
+      crate.z = dropZ;
+      crate.count = current.count;
+      crate.mesh.position.set(dropX, 0, dropZ);
+      crate.mesh.visible = true;
+      crate.bounds = {
+        minX: dropX - 0.22,
+        maxX: dropX + 0.22,
+        minY: 0,
+        maxY: 0.34,
+        minZ: dropZ - 0.18,
+        maxZ: dropZ + 0.18
+      };
+    } else {
+      const sku = this.catalog.getProduct(current.skuId);
+      const skuLabel = sku ? sku.name : current.skuId;
+      const looseId = `loose_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      this._createCrate({
+        id: looseId,
+        label: current.count === 1 ? skuLabel : `${skuLabel} (${current.count} und)`,
+        kind: 'loose_item',
+        skuId: current.skuId,
+        count: current.count,
+        x: dropX,
+        z: dropZ
+      });
+    }
+
+    this.gameState.setCarried(null);
+    this._syncCarriedVisual(null);
+    return true;
+  }
+
+  _syncCarriedVisual(carried) {
+    this.heldPreviewGroup.clear();
+    if (!carried || !carried.skuId) return;
+
+    const sku = this.catalog.getProduct(carried.skuId);
+    if (!sku) return;
+
+    if (carried.kind === 'crate') {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.28), this._cardboardMat);
+      this.heldPreviewGroup.add(box);
+
+      const swatch = new THREE.Mesh(
+        new THREE.BoxGeometry(0.15, 0.12, 0.01),
+        this.catalog.getMaterial(carried.skuId)
+      );
+      swatch.position.set(0, 0, 0.145);
+      this.heldPreviewGroup.add(swatch);
+    } else {
+      const itemMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sku.width, sku.height, sku.depth),
+        this.catalog.getMaterial(carried.skuId)
+      );
+      this.heldPreviewGroup.add(itemMesh);
+    }
+  }
+
+  /**
+   * Position the carried item/crate preview in the lower-right view of the camera.
+   */
+  updateHeldPreview(camera) {
+    const carried = this.getCarried();
+    if (!carried || this.heldPreviewGroup.children.length === 0) {
+      this.heldPreviewGroup.visible = false;
+      return;
+    }
+
+    this.heldPreviewGroup.visible = true;
+    const offset = new THREE.Vector3(0.28, -0.24, -0.52).applyQuaternion(camera.quaternion);
+    this.heldPreviewGroup.position.copy(camera.position).add(offset);
+    this.heldPreviewGroup.quaternion.copy(camera.quaternion);
+  }
+}
+=== END FILE ===
+
+FILE: src/player/InteractionSystem.js
+=== BEGIN FILE ===
+import * as THREE from 'three';
+
+/**
+ * InteractionSystem.js
+ * Raycasts from the player's camera center against interactive delivery crates and
+ * shelf/cooler furniture within reach, highlights the active target with a 3D box,
+ * and executes pick-up, shelf-stocking, and shelf-taking interactions.
+ */
+export class InteractionSystem {
+  static MAX_REACH = 3.2;
+
+  /**
+   * @param {object} options
+   * @param {THREE.Scene} options.scene
+   * @param {THREE.PerspectiveCamera} options.camera
+   * @param {import('../world/FurnitureRegistry.js').FurnitureRegistry} options.furnitureRegistry
+   * @param {import('../store/InventorySystem.js').InventorySystem} options.inventorySystem
+   * @param {import('../store/ShelfSystem.js').ShelfSystem} options.shelfSystem
+   * @param {import('../store/ProductCatalog.js').ProductCatalog} options.catalog
+   * @param {import('../core/EventBus.js').EventBus} options.eventBus
+   */
+  constructor({
+    scene,
+    camera,
+    furnitureRegistry,
+    inventorySystem,
+    shelfSystem,
+    catalog,
+    eventBus
+  }) {
+    this.scene = scene;
+    this.camera = camera;
+    this.furnitureRegistry = furnitureRegistry;
+    this.inventorySystem = inventorySystem;
+    this.shelfSystem = shelfSystem;
+    this.catalog = catalog;
+    this.eventBus = eventBus;
+
+    this._raycaster = new THREE.Raycaster();
+    this._raycaster.far = InteractionSystem.MAX_REACH;
+    this._centerNDC = new THREE.Vector2(0, 0);
+
+    // Invisible proxy meshes for reliable raycasting against shelves/coolers & crates
+    this._proxyGroup = new THREE.Group();
+    this._proxyGroup.name = 'InteractionProxies';
+    this._proxyGroup.visible = false;
+    this.scene.add(this._proxyGroup);
+
+    // Shared invisible material and unit geometry for reusable proxy meshes
+    this._proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+    this._proxyUnitGeo = new THREE.BoxGeometry(1, 1, 1);
+
+    /**
+     * Map of proxy key (`shelf:<id>` or `crate:<id>`) -> reusable proxy record.
+     * @type {Map<string, {
+     *   key: string,
+     *   mesh: THREE.Mesh,
+     *   kind: 'shelf'|'crate',
+     *   targetId: string,
+     *   label: string,
+     *   signature: string
+     * }>}
+     */
+    this._proxyByKey = new Map();
+
+    // Single shared highlight wireframe box
+    this._highlightBox = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+      new THREE.LineBasicMaterial({ color: 0xf5b041 })
+    );
+    this._highlightBox.visible = false;
+    this.scene.add(this._highlightBox);
+
+    this.currentTarget = null;
+    this._proxiesDirty = true;
+    this._lastLayoutSignature = '';
+
+    // Refresh proxies automatically when carried/crate state changes if EventBus is available
+    if (this.eventBus && typeof this.eventBus.on === 'function') {
+      this._unsubCarried = this.eventBus.on('state:carriedChanged', () => {
+        this._proxiesDirty = true;
+      });
+    }
+
+    this.syncProxies(true);
+  }
+
+  _buildBoundsSignature(bounds, visible = true, label = '') {
+    const r = (n) => (typeof n === 'number' && Number.isFinite(n) ? n.toFixed(4) : '0.0000');
+    return [
+      visible ? 1 : 0,
+      label,
+      r(bounds.minX),
+      r(bounds.maxX),
+      r(bounds.minY),
+      r(bounds.maxY),
+      r(bounds.minZ),
+      r(bounds.maxZ)
+    ].join('|');
+  }
+
+  _computeDesiredProxySpecs() {
+    /** @type {Map<string, { key: string, kind: 'shelf'|'crate', targetId: string, label: string, bounds: object, visible: boolean, signature: string }>} */
+    const desired = new Map();
+
+    for (const [id, entry] of this.furnitureRegistry.entries.entries()) {
+      if (!entry.shelfSpec) continue;
+      const key = `shelf:${id}`;
+      const label = entry.label || id;
+      const b = entry.bounds;
+      desired.set(key, {
+        key,
+        kind: 'shelf',
+        targetId: id,
+        label,
+        bounds: b,
+        visible: true,
+        signature: this._buildBoundsSignature(b, true, label)
+      });
+    }
+
+    for (const [id, crate] of this.inventorySystem.crates.entries()) {
+      const key = `crate:${id}`;
+      const label = crate.label || id;
+      const b = crate.bounds;
+      // Empty crates remain as visible boxes on the floor, but are non-interactive
+      const isVisible = Boolean(crate.mesh && crate.mesh.visible && crate.count > 0);
+      desired.set(key, {
+        key,
+        kind: 'crate',
+        targetId: id,
+        label,
+        bounds: b,
+        visible: isVisible,
+        signature: this._buildBoundsSignature(b, isVisible, `${label}:${crate.count}`)
+      });
+    }
+
+    return desired;
+  }
+
+  _applyProxyTransform(mesh, bounds) {
+    const sx = Math.max(0.2, bounds.maxX - bounds.minX);
+    const sy = Math.max(0.2, bounds.maxY - bounds.minY);
+    const sz = Math.max(0.2, bounds.maxZ - bounds.minZ);
+
+    mesh.position.set(
+      (bounds.minX + bounds.maxX) / 2,
+      (bounds.minY + bounds.maxY) / 2,
+      (bounds.minZ + bounds.maxZ) / 2
+    );
+    mesh.scale.set(sx, sy, sz);
+    mesh.updateMatrix();
+  }
+
+  _disposeProxyEntry(record) {
+    if (!record) return;
+    if (record.mesh) {
+      this._proxyGroup.remove(record.mesh);
+      // Dispose only if a non-shared custom geometry was ever attached
+      if (record.mesh.geometry && record.mesh.geometry !== this._proxyUnitGeo) {
+        record.mesh.geometry.dispose();
+      }
+      if (Array.isArray(record.mesh.material)) {
+        for (const m of record.mesh.material) {
+          if (m && m !== this._proxyMat) m.dispose();
+        }
+      } else if (record.mesh.material && record.mesh.material !== this._proxyMat) {
+        record.mesh.material.dispose();
+      }
+    }
+  }
+
+  /**
+   * Mark proxy state dirty so changes in furniture/crate bounds or visibility are applied.
+   */
+  markProxiesDirty() {
+    this._proxiesDirty = true;
+  }
+
+  /**
+   * Create proxies once, update transforms/metadata only when underlying furniture
+   * or crate data changes, and dispose removed proxies.
+   * @param {boolean} [force=false]
+   */
+  syncProxies(force = false) {
+    const desired = this._computeDesiredProxySpecs();
+
+    const layoutParts = [];
+    for (const [key, spec] of desired.entries()) {
+      layoutParts.push(`${key}:${spec.signature}`);
+    }
+    const nextSignature = layoutParts.join('||');
+
+    if (!force && !this._proxiesDirty && nextSignature === this._lastLayoutSignature) {
+      return;
+    }
+
+    // Remove proxies that no longer exist
+    for (const [key, existing] of this._proxyByKey.entries()) {
+      if (!desired.has(key)) {
+        this._disposeProxyEntry(existing);
+        this._proxyByKey.delete(key);
+      }
+    }
+
+    // Create once or update existing proxies only when their data changed
+    for (const [key, spec] of desired.entries()) {
+      let record = this._proxyByKey.get(key);
+      if (!record) {
+        const mesh = new THREE.Mesh(this._proxyUnitGeo, this._proxyMat);
+        mesh.name = `Proxy_${key}`;
+        mesh.matrixAutoUpdate = false;
+        this._applyProxyTransform(mesh, spec.bounds);
+        mesh.visible = spec.visible;
+        this._proxyGroup.add(mesh);
+
+        record = {
+          key,
+          mesh,
+          kind: spec.kind,
+          targetId: spec.targetId,
+          label: spec.label,
+          signature: spec.signature
+        };
+        this._proxyByKey.set(key, record);
+      } else if (record.signature !== spec.signature) {
+        record.label = spec.label;
+        record.signature = spec.signature;
+        this._applyProxyTransform(record.mesh, spec.bounds);
+        record.mesh.visible = spec.visible;
+      }
+    }
+
+    this._lastLayoutSignature = nextSignature;
+    this._proxiesDirty = false;
+  }
+
+  /**
+   * Backwards-compatible helper that synchronizes existing proxies without
+   * destroying or recreating meshes/geometries unnecessarily.
+   */
+  rebuildProxies() {
+    this.syncProxies(true);
+  }
+
+  /**
+   * Update target selection from camera look ray and return prompt text (or null).
+   * @returns {{ text: string, hasTarget: boolean }}
+   */
+  updateTarget() {
+    this.syncProxies(false);
+    this._raycaster.setFromCamera(this._centerNDC, this.camera);
+
+    const activeRecords = [];
+    const meshes = [];
+    for (const record of this._proxyByKey.values()) {
+      if (!record.mesh.visible) continue;
+      activeRecords.push(record);
+      meshes.push(record.mesh);
+    }
+
+    const hits = this._raycaster.intersectObjects(meshes, false);
+
+    if (hits.length === 0) {
+      this.currentTarget = null;
+      this._highlightBox.visible = false;
+      return { text: null, hasTarget: false };
+    }
+
+    const hitMesh = hits[0].object;
+    const matched = activeRecords.find((r) => r.mesh === hitMesh);
+    if (!matched) {
+      this.currentTarget = null;
+      this._highlightBox.visible = false;
+      return { text: null, hasTarget: false };
+    }
+
+    this.currentTarget = matched;
+    this._highlightBox.visible = true;
+    this._highlightBox.position.copy(hitMesh.position);
+    this._highlightBox.scale.set(
+      hitMesh.scale.x + 0.02,
+      hitMesh.scale.y + 0.02,
+      hitMesh.scale.z + 0.02
+    );
+
+    const carried = this.inventorySystem.getCarried();
+
+    if (matched.kind === 'crate') {
+      const crate = this.inventorySystem.crates.get(matched.targetId);
+      if (!crate || crate.count <= 0) {
+        return { text: null, hasTarget: false };
+      }
+      const sku = this.catalog.getProduct(crate.skuId);
+      const actionVerb = crate.kind === 'loose_item' ? 'Recoger' : 'Tomar';
+      if (carried) {
+        return {
+          text: `${matched.label} (${crate.count} und) · Ya llevas algo en las manos`,
+          hasTarget: true
+        };
+      }
+      return {
+        text: `[E / Clic] ${actionVerb} ${matched.label} (${sku ? sku.name : ''} · ${crate.count} und)`,
+        hasTarget: true
+      };
+    }
+
+    // Shelf / cooler target
+    const slot = this.shelfSystem.getSlot(matched.targetId);
+    const slotSku = slot && slot.skuId ? this.catalog.getProduct(slot.skuId) : null;
+    const slotCount = slot ? slot.count : 0;
+    const slotCapacity = slot ? slot.capacity : 16;
+    const slotInfo =
+      slot && slotCount > 0 && slotSku
+        ? `${slotSku.name} · ${slotCount}/${slotCapacity} und ($${slotSku.priceCOP.toLocaleString('es-CO')})`
+        : `Vacío · 0/${slotCapacity}`;
+
+    if (carried) {
+      const carriedSku = this.catalog.getProduct(carried.skuId);
+      const carriedName = carriedSku ? carriedSku.name : carried.skuId;
+      const spaceLeft = Math.max(0, slotCapacity - slotCount);
+      const skuMismatch = slot && slotCount > 0 && slot.skuId && slot.skuId !== carried.skuId;
+
+      if (skuMismatch) {
+        return {
+          text: `${matched.label} [${slotInfo}] · Incompatible: ya contiene ${slotSku ? slotSku.name : slot.skuId}`,
+          hasTarget: true
+        };
+      }
+
+      if (spaceLeft <= 0) {
+        return {
+          text: `${matched.label} [${slotInfo}] · Sin espacio disponible (${slotCount}/${slotCapacity})`,
+          hasTarget: true
+        };
+      }
+
+      const willPlace = carried.kind === 'crate' ? Math.min(carried.count, spaceLeft) : 1;
+      const afterCount = slotCount + willPlace;
+      const afterRemaining = carried.count - willPlace;
+      const remainderNote =
+        carried.kind === 'crate'
+          ? afterRemaining > 0
+            ? `, quedan ${afterRemaining} en caja`
+            : ', vacía la caja'
+          : '';
+
+      return {
+        text: `[E / Clic] Colocar ${willPlace} ${carriedName} en ${matched.label} (estante quedará ${afterCount}/${slotCapacity}${remainderNote})`,
+        hasTarget: true
+      };
+    }
+
+    if (slot && slotCount > 0) {
+      return {
+        text: `[E / Clic] Tomar 1 ${slotSku ? slotSku.name : 'producto'} de ${matched.label} [${slotInfo}]`,
+        hasTarget: true
+      };
+    }
+
+    return {
+      text: `${matched.label} [${slotInfo}] · Toma una caja de mercancía para surtir`,
+      hasTarget: true
+    };
+  }
+
+  /**
+   * Perform primary interaction on the currently aimed target.
+   * @returns {{ ok: boolean, message: string }}
+   */
+  interact() {
+    this.updateTarget();
+    if (!this.currentTarget) {
+      return { ok: false, message: 'Acércate y apunta a una caja o estante.' };
+    }
+
+    const target = this.currentTarget;
+    const carried = this.inventorySystem.getCarried();
+
+    if (target.kind === 'crate') {
+      const crate = this.inventorySystem.crates.get(target.targetId);
+      if (!crate || crate.count <= 0) {
+        return { ok: false, message: 'La caja está vacía.' };
+      }
+      if (carried) {
+        return { ok: false, message: 'Ya llevas algo en las manos (usa Q o Soltar para dejarlo).' };
+      }
+      const picked = this.inventorySystem.pickUpCrate(target.targetId);
+      if (!picked) {
+        return { ok: false, message: 'No fue posible tomar el objeto.' };
+      }
+      const after = this.inventorySystem.getCarried();
+      const sku = after ? this.catalog.getProduct(after.skuId) : null;
+      this.eventBus.emit('interaction:cratePicked', {
+        crateId: target.targetId,
+        skuId: after?.skuId,
+        count: after?.count || 0
+      });
+      if (after && after.kind === 'item') {
+        return {
+          ok: true,
+          message: `Recogiste ${after.count} ${sku ? sku.name : after.skuId}.`
+        };
+      }
+      return {
+        ok: true,
+        message: `Tomaste ${sku ? sku.name : target.label} (${after?.count || 0} unidades en caja). Acércate a un estante para surtir.`
+      };
+    }
+
+    // Target is a shelf or refrigerator
+    if (carried) {
+      const prevCount = carried.count;
+      const result = this.inventorySystem.placeOnShelf(target.targetId);
+      if (result.placed > 0) {
+        const sku = this.catalog.getProduct(carried.skuId);
+        const skuName = sku ? sku.name : carried.skuId;
+        const updatedSlot = this.shelfSystem.getSlot(target.targetId);
+        const shelfCount = updatedSlot ? updatedSlot.count : 0;
+        const shelfCap = updatedSlot ? updatedSlot.capacity : 16;
+        const remainingInHand = typeof result.remaining === 'number' ? result.remaining : Math.max(0, prevCount - result.placed);
+
+        this.eventBus.emit('interaction:shelfStocked', {
+          furnitureId: target.targetId,
+          skuId: carried.skuId,
+          placed: result.placed,
+          remaining: remainingInHand,
+          slot: updatedSlot
+        });
+
+        const handStatus =
+          carried.kind === 'crate'
+            ? remainingInHand > 0
+              ? `quedan ${remainingInHand} und en la caja`
+              : 'la caja quedó vacía'
+            : 'manos libres';
+
+        return {
+          ok: true,
+          message: `Colocaste ${result.placed} ${skuName} en ${target.label} · Estante: ${shelfCount}/${shelfCap} · ${handStatus}.`
+        };
+      }
+      return { ok: false, message: result.reason || 'No se pudo colocar el producto.' };
+    }
+
+    // Player hands are empty -> take 1 unit from shelf if stocked
+    const takenPayload = this.inventorySystem.pickUpFromShelf(target.targetId);
+    if (!takenPayload) {
+      return { ok: false, message: `${target.label} está vacío.` };
+    }
+    const sku = this.catalog.getProduct(takenPayload.skuId);
+    const updatedSlot = this.shelfSystem.getSlot(target.targetId);
+    this.eventBus.emit('interaction:shelfTaken', {
+      furnitureId: target.targetId,
+      skuId: takenPayload.skuId,
+      taken: takenPayload.taken,
+      slot: updatedSlot
+    });
+    return {
+      ok: true,
+      message: `Tomaste 1 ${sku ? sku.name : takenPayload.skuId} de ${target.label} (${updatedSlot ? updatedSlot.count : 0} restantes).`
+    };
+  }
+
+  /**
+   * Drop carried item or crate slightly ahead of the player.
+   * @param {number} playerX
+   * @param {number} playerZ
+   * @param {number} yaw
+   */
+  dropCarried(playerX, playerZ, yaw) {
+    const carried = this.inventorySystem.getCarried();
+    if (!carried) return { ok: false, message: 'No llevas nada en las manos.' };
+
+    const fwdX = -Math.sin(yaw);
+    const fwdZ = -Math.cos(yaw);
+    const dropX = Math.max(-5.2, Math.min(5.2, playerX + fwdX * 0.75));
+    const dropZ = Math.max(-7.0, Math.min(7.0, playerZ + fwdZ * 0.75));
+
+    this.inventorySystem.dropCarriedAt(dropX, dropZ);
+    this._proxiesDirty = true;
+    return { ok: true, message: 'Dejaste el objeto en el piso.' };
+  }
+
+  /**
+   * Clean up cached proxies, highlight resources, and event listeners.
+   */
+  dispose() {
+    if (typeof this._unsubCarried === 'function') {
+      this._unsubCarried();
+      this._unsubCarried = null;
+    }
+
+    for (const record of this._proxyByKey.values()) {
+      this._disposeProxyEntry(record);
+    }
+    this._proxyByKey.clear();
+
+    if (this._proxyUnitGeo) {
+      this._proxyUnitGeo.dispose();
+      this._proxyUnitGeo = null;
+    }
+    if (this._proxyMat) {
+      this._proxyMat.dispose();
+      this._proxyMat = null;
+    }
+    if (this._highlightBox) {
+      this.scene.remove(this._highlightBox);
+      if (this._highlightBox.geometry) this._highlightBox.geometry.dispose();
+      if (this._highlightBox.material) this._highlightBox.material.dispose();
+      this._highlightBox = null;
+    }
+    if (this._proxyGroup && this._proxyGroup.parent) {
+      this._proxyGroup.parent.remove(this._proxyGroup);
+    }
+  }
+}
+=== END FILE ===
+
+FILE: github-pages-deployment-guide.md
+=== BEGIN FILE ===
+# Supermercado — GitHub Pages Deployment Guide (Android Chrome)
+
+## 1. Repository Structure & 16-File Verification
+
+All 16 project files use relative paths (`./styles/hud.css`, `./src/main.js`, and `./...` / `../...` ES module imports) and an `<importmap>` for `three@0.169.0` (`https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js` and `https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/`). Because paths are relative to `index.html`, the app resolves cleanly both at a custom/user domain root and under a repository subpath (`https://<username>.github.io/<repository-name>/`).
+
+```text
+/
+├── index.html
+├── styles/
+│   └── hud.css
+└── src/
+    ├── main.js
+    ├── core/
+    │   ├── EventBus.js
+    │   ├── GameState.js
+    │   └── PerfMonitor.js
+    ├── physics/
+    │   └── PhysicsWorld.js
+    ├── player/
+    │   ├── CameraController.js
+    │   ├── InteractionSystem.js
+    │   └── PlayerController.js
+    ├── store/
+    │   ├── InstancedProductRenderer.js
+    │   ├── InventorySystem.js
+    │   ├── ProductCatalog.js
+    │   └── ShelfSystem.js
+    └── world/
+        ├── FurnitureRegistry.js
+        └── StoreShell.js
+```
+
+### Verified Source Files (16 Total)
+1. `index.html`
+2. `styles/hud.css`
+3. `src/main.js`
+4. `src/core/EventBus.js`
+5. `src/core/GameState.js`
+6. `src/core/PerfMonitor.js`
+7. `src/physics/PhysicsWorld.js`
+8. `src/player/CameraController.js`
+9. `src/player/InteractionSystem.js`
+10. `src/player/PlayerController.js`
+11. `src/store/InstancedProductRenderer.js`
+12. `src/store/InventorySystem.js`
+13. `src/store/ProductCatalog.js`
+14. `src/store/ShelfSystem.js`
+15. `src/world/FurnitureRegistry.js`
+16. `src/world/StoreShell.js`
+
+---
+
+## 2. Static Checks & What Remains Unverified
+
+* **Static Checks Completed:**
+  * Confirmed all 16 files exist in the expected directory layout and match the `import` / `export` graph starting from `index.html` $\rightarrow$ `src/main.js`.
+  * Confirmed `index.html` uses `./styles/hud.css`, `./src/main.js`, and `three@0.169.0` in `<script type="importmap">`.
+  * Restored complete `ShelfSystem` (constructor, `slots` map, price-tag rendering & disposal) and `InventorySystem` (`spawnInitialCrates()`, `pickUpCrate()`, `pickUpFromShelf()`, `placeOnShelf()`, `dropCarriedAt()`, `getCrateColliders()`, `updateHeldPreview()`) implementations so `src/main.js` has every method it invokes.
+* **What Remains Unverified (Browser & Device Execution):**
+  * Headless/live browser execution and real-device rendering on a **POCO** phone in **Chrome for Android** were not executed in this environment.
+  * Live CDN fetching of `three@0.169.0` from `cdn.jsdelivr.net`, WebGL context creation, touch joystick/look responsiveness, crate/shelf interaction prompts, and empirical FPS/draw-call/memory metrics on your specific POCO hardware remain to be verified once hosted and opened in Chrome.
+
+---
+
+## 3. How to Enable GitHub Pages (You Perform This Step)
+
+1. Create a GitHub repository (for example, `supermercado`) and upload/commit all 16 files preserving the exact folder hierarchy (`index.html`, `styles/hud.css`, and `src/...` at the root of the branch).
+2. Open your repository on **GitHub.com** and go to **Settings** $\rightarrow$ **Pages**.
+3. Under **Build and deployment** $\rightarrow$ **Source**, select **Deploy from a branch**.
+4. Choose your branch (typically `main`) and the **`/(root)`** folder, then click **Save**.
+5. Wait for GitHub Actions (`pages-build-deployment`) to finish building and publishing the site.
+
+---
+
+## 4. Final URL Format for Chrome on Your POCO
+
+Once GitHub Pages finishes publishing your repository branch, open **Chrome** on your POCO phone and navigate to:
+
+```text
+https://<your-github-username>.github.io/<your-repository-name>/
+```
+
+*(Include the trailing slash `/` so relative `./` paths resolve cleanly to the directory root.)*
+=== END FILE ===
