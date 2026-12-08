@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#14181d" />
+  <title>Supermercado — Autoservicio El Vecino</title>
+  <link rel="stylesheet" href="./styles/hud.css" />
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- WebGL Canvas Mount -->
+  <div id="app-viewport" aria-label="Vista 3D del Supermercado"></div>
+
+  <!-- Minimal HUD Overlay (Milestone 1: Store Header, Camera Presets & PerfMonitor Toggle) -->
+  <div id="hud-root" class="hud-layer">
+    <header class="hud-topbar">
+      <div class="store-badge">
+        <span class="store-badge__tag">MILESTONE 1 · ENTORNO ESTÁTICO</span>
+        <h1 id="hud-store-name" class="store-badge__title">Autoservicio La Esquina</h1>
+      </div>
+
+      <div class="hud-controls">
+        <!-- Static Inspection Viewpoints (for verifying store layout prior to M2 movement) -->
+        <nav class="camera-presets" aria-label="Vistas de inspección">
+          <button type="button" class="hud-btn is-active" data-view="entrance">Entrada</button>
+          <button type="button" class="hud-btn" data-view="aisle">Pasillo Central</button>
+          <button type="button" class="hud-btn" data-view="coolers">Neveras</button>
+          <button type="button" class="hud-btn" data-view="checkout">Caja</button>
+          <button type="button" class="hud-btn" data-view="overview">Panorámica</button>
+        </nav>
+
+        <button
+          type="button"
+          id="btn-toggle-perf"
+          class="hud-btn hud-btn--accent"
+          aria-pressed="true"
+          title="Alternar monitor de rendimiento (Tecla P)"
+        >
+          Perf HUD
+        </button>
+      </div>
+    </header>
+
+    <!-- Dev Performance Monitor Container -->
+    <aside id="perf-monitor-panel" class="perf-panel" aria-live="polite"></aside>
+
+    <!-- Subtle Status Footer -->
+    <footer class="hud-footer">
+      <span id="hud-status-text">Inicializando motor 3D...</span>
+    </footer>
+  </div>
+
+  <!-- WebGL Unavailable Diagnostic Fallback Screen -->
+  <section id="webgl-fallback" class="fallback-screen hidden" role="alert">
+    <div class="fallback-card">
+      <div class="fallback-card__icon">!</div>
+      <h2>Gráficos 3D No Disponibles</h2>
+      <p>
+        <strong>Supermercado</strong> requiere soporte para <strong>WebGL 2.0</strong> o
+        <strong>WebGL 1.0</strong> con aceleración por hardware para renderizar el entorno 3D.
+      </p>
+      <div class="fallback-diagnostics">
+        <h3>Diagnóstico del Navegador</h3>
+        <ul id="webgl-diagnostic-list"></ul>
+      </div>
+      <p class="fallback-hint">
+        Verifica que la aceleración por hardware esté activada en la configuración de tu navegador o
+        actualiza los controladores gráficos del dispositivo.
+      </p>
+    </div>
+  </section>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
