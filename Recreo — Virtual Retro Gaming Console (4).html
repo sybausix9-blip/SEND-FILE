@@ -1571,14 +1571,38 @@ requestAnimationFrame(tick);`,
       const STORE_META = 'meta';
 
       let db = null;
+      let openDbPromise = null;
       let memoryCarts = new Map();
       let memorySettings = null;
       let usingMemoryFallback = false;
 
+      function closeDbConnection() {
+        if (db) {
+          try {
+            db.close();
+          } catch {
+            // Ignore close errors
+          }
+          db = null;
+        }
+        openDbPromise = null;
+      }
+
       function openDb() {
-        return new Promise((resolve) => {
+        if (usingMemoryFallback) {
+          return Promise.resolve(null);
+        }
+        if (db) {
+          return Promise.resolve(db);
+        }
+        if (openDbPromise) {
+          return openDbPromise;
+        }
+
+        openDbPromise = new Promise((resolve) => {
           if (!('indexedDB' in window)) {
             usingMemoryFallback = true;
+            openDbPromise = null;
             resolve(null);
             return;
           }
@@ -1593,12 +1617,33 @@ requestAnimationFrame(tick);`,
                 database.createObjectStore(STORE_META, { keyPath: 'key' });
               }
             };
+            req.onblocked = () => {
+              ErrorLogger.record({
+                title: 'IndexedDB Upgrade Blocked',
+                category: 'Storage Error',
+                source: 'StorageSystem.openDb',
+                message: 'Database upgrade is blocked by another open tab or connection.',
+                stack: 'IndexedDB onblocked event.'
+              });
+            };
             req.onsuccess = (e) => {
-              db = e.target.result;
+              const openedDb = e.target.result;
+              openedDb.onversionchange = () => {
+                closeDbConnection();
+              };
+              openedDb.onclose = () => {
+                if (db === openedDb) {
+                  db = null;
+                  openDbPromise = null;
+                }
+              };
+              db = openedDb;
+              openDbPromise = null;
               resolve(db);
             };
             req.onerror = () => {
               usingMemoryFallback = true;
+              openDbPromise = null;
               ErrorLogger.record({
                 title: 'IndexedDB Open Failed',
                 category: 'Storage Error',
@@ -1610,6 +1655,7 @@ requestAnimationFrame(tick);`,
             };
           } catch (err) {
             usingMemoryFallback = true;
+            openDbPromise = null;
             ErrorLogger.record({
               title: 'IndexedDB Exception',
               category: 'Storage Error',
@@ -1619,16 +1665,18 @@ requestAnimationFrame(tick);`,
             resolve(null);
           }
         });
+
+        return openDbPromise;
       }
 
       async function getAllCartridges() {
-        await openDb();
-        if (!db || usingMemoryFallback) {
+        const activeDb = await openDb();
+        if (!activeDb || usingMemoryFallback) {
           return Array.from(memoryCarts.values());
         }
         return new Promise((resolve) => {
           try {
-            const tx = db.transaction(STORE_CARTS, 'readonly');
+            const tx = activeDb.transaction(STORE_CARTS, 'readonly');
             const store = tx.objectStore(STORE_CARTS);
             const req = store.getAll();
             req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
@@ -1655,44 +1703,71 @@ requestAnimationFrame(tick);`,
       }
 
       async function putCartridge(cart) {
-        await openDb();
-        memoryCarts.set(cart.id, cart);
-        if (!db || usingMemoryFallback) return { ok: true };
+        const activeDb = await openDb();
+        if (!activeDb || usingMemoryFallback) {
+          memoryCarts.set(cart.id, cart);
+          return { ok: true };
+        }
         return new Promise((resolve) => {
+          let settled = false;
+          const finish = (result) => {
+            if (settled) return;
+            settled = true;
+            resolve(result);
+          };
+
           try {
-            const tx = db.transaction(STORE_CARTS, 'readwrite');
+            const tx = activeDb.transaction(STORE_CARTS, 'readwrite');
             const store = tx.objectStore(STORE_CARTS);
-            const req = store.put(cart);
-            req.onsuccess = () => resolve({ ok: true });
-            req.onerror = () => {
-              const errMsg = req.error?.message || 'Failed writing cartridge to IndexedDB.';
+            store.put(cart);
+
+            tx.oncomplete = () => {
+              memoryCarts.set(cart.id, cart);
+              finish({ ok: true });
+            };
+
+            tx.onerror = () => {
+              const errMsg = tx.error?.message || 'Failed writing cartridge to IndexedDB.';
               ErrorLogger.record({
                 title: 'Cartridge Save Failed',
                 category: 'Storage Error',
                 source: `StorageSystem.putCartridge (${cart.title || cart.id})`,
                 message: errMsg,
-                stack: req.error?.stack || 'put error event.'
+                stack: tx.error?.stack || 'IndexedDB transaction error.'
               });
-              resolve({ ok: false, error: errMsg });
+              finish({ ok: false, error: errMsg });
+            };
+
+            tx.onabort = () => {
+              const errMsg = tx.error?.message || 'Cartridge save transaction was aborted.';
+              ErrorLogger.record({
+                title: 'Cartridge Save Aborted',
+                category: 'Storage Error',
+                source: `StorageSystem.putCartridge (${cart.title || cart.id})`,
+                message: errMsg,
+                stack: tx.error?.stack || 'IndexedDB transaction abort.'
+              });
+              finish({ ok: false, error: errMsg });
             };
           } catch (err) {
+            const errMsg = err?.message || 'Storage transaction error.';
             ErrorLogger.record({
               title: 'Cartridge Save Exception',
               category: 'Storage Error',
               source: `StorageSystem.putCartridge (${cart.title || cart.id})`,
               error: err
             });
-            resolve({ ok: false, error: 'Storage transaction error.' });
+            finish({ ok: false, error: errMsg });
           }
         });
       }
 
       async function getSettings() {
-        await openDb();
-        if (!db || usingMemoryFallback) return memorySettings;
+        const activeDb = await openDb();
+        if (!activeDb || usingMemoryFallback) return memorySettings;
         return new Promise((resolve) => {
           try {
-            const tx = db.transaction(STORE_META, 'readonly');
+            const tx = activeDb.transaction(STORE_META, 'readonly');
             const store = tx.objectStore(STORE_META);
             const req = store.get('settings');
             req.onsuccess = () => resolve(req.result ? req.result.value : null);
@@ -1704,20 +1779,62 @@ requestAnimationFrame(tick);`,
       }
 
       async function saveSettings(value) {
-        await openDb();
-        memorySettings = value;
-        if (!db || usingMemoryFallback) return;
-        try {
-          const tx = db.transaction(STORE_META, 'readwrite');
-          tx.objectStore(STORE_META).put({ key: 'settings', value });
-        } catch (err) {
-          ErrorLogger.record({
-            title: 'Settings Save Failed',
-            category: 'Storage Error',
-            source: 'StorageSystem.saveSettings',
-            error: err
-          });
+        const activeDb = await openDb();
+        if (!activeDb || usingMemoryFallback) {
+          memorySettings = { ...value };
+          return { ok: true };
         }
+        return new Promise((resolve) => {
+          let settled = false;
+          const finish = (result) => {
+            if (settled) return;
+            settled = true;
+            resolve(result);
+          };
+
+          try {
+            const tx = activeDb.transaction(STORE_META, 'readwrite');
+            tx.objectStore(STORE_META).put({ key: 'settings', value: { ...value } });
+
+            tx.oncomplete = () => {
+              memorySettings = { ...value };
+              finish({ ok: true });
+            };
+
+            tx.onerror = () => {
+              const errMsg = tx.error?.message || 'Failed saving settings to IndexedDB.';
+              ErrorLogger.record({
+                title: 'Settings Save Failed',
+                category: 'Storage Error',
+                source: 'StorageSystem.saveSettings',
+                message: errMsg,
+                stack: tx.error?.stack || 'IndexedDB transaction error.'
+              });
+              finish({ ok: false, error: errMsg });
+            };
+
+            tx.onabort = () => {
+              const errMsg = tx.error?.message || 'Settings save transaction was aborted.';
+              ErrorLogger.record({
+                title: 'Settings Save Aborted',
+                category: 'Storage Error',
+                source: 'StorageSystem.saveSettings',
+                message: errMsg,
+                stack: tx.error?.stack || 'IndexedDB transaction abort.'
+              });
+              finish({ ok: false, error: errMsg });
+            };
+          } catch (err) {
+            const errMsg = err?.message || 'Settings storage transaction error.';
+            ErrorLogger.record({
+              title: 'Settings Save Exception',
+              category: 'Storage Error',
+              source: 'StorageSystem.saveSettings',
+              error: err
+            });
+            finish({ ok: false, error: errMsg });
+          }
+        });
       }
 
       async function getStorageEstimate() {
@@ -1896,10 +2013,21 @@ requestAnimationFrame(tick);`,
       }
 
       async function updateSettings(partial) {
-        settings = { ...settings, ...partial };
+        const previousSettings = { ...settings };
+        const candidateSettings = { ...settings, ...partial };
+        const saveResult = await StorageSystem.saveSettings(candidateSettings);
+        if (!saveResult || !saveResult.ok) {
+          settings = previousSettings;
+          applyCssVariables();
+          return {
+            ok: false,
+            error: saveResult?.error || 'Failed to persist settings.'
+          };
+        }
+        settings = candidateSettings;
         applyCssVariables();
-        await StorageSystem.saveSettings(settings);
         listeners.forEach((fn) => fn({ ...settings }));
+        return { ok: true, settings: { ...settings } };
       }
 
       function onChange(fn) {
@@ -1922,9 +2050,14 @@ requestAnimationFrame(tick);`,
     const CartridgeLibrary = (() => {
       const MAX_SLOTS = 12;
       let slots = Array(MAX_SLOTS).fill(null);
+      let unplacedRecords = [];
       let selectedSlotIndex = null;
       let insertedCartridgeId = null;
       let subscribers = [];
+
+      function isValidSlotIndex(idx) {
+        return Number.isInteger(idx) && idx >= 0 && idx < MAX_SLOTS;
+      }
 
       function notify() {
         const snapshot = getState();
@@ -1942,12 +2075,13 @@ requestAnimationFrame(tick);`,
           ? slots.find((c) => c && c.id === insertedCartridgeId) || null
           : null;
         const selectedCart =
-          selectedSlotIndex !== null && selectedSlotIndex >= 0 && selectedSlotIndex < MAX_SLOTS
+          isValidSlotIndex(selectedSlotIndex)
             ? slots[selectedSlotIndex]
             : null;
         return {
           maxSlots: MAX_SLOTS,
           slots: slots.map((c) => (c ? { ...c } : null)),
+          unplacedRecords: unplacedRecords.map((c) => ({ ...c })),
           count,
           selectedSlotIndex,
           selectedCart: selectedCart ? { ...selectedCart } : null,
@@ -1958,6 +2092,7 @@ requestAnimationFrame(tick);`,
 
       async function load() {
         slots = Array(MAX_SLOTS).fill(null);
+        unplacedRecords = [];
         let stored = await StorageSystem.getAllCartridges();
         if (!stored || stored.length === 0) {
           stored = StarterCartridges.createSamples();
@@ -1965,19 +2100,38 @@ requestAnimationFrame(tick);`,
             await StorageSystem.putCartridge(item);
           }
         }
-        stored.slice(0, MAX_SLOTS).forEach((cart) => {
-          const targetSlot =
-            typeof cart.slotIndex === 'number' &&
-            cart.slotIndex >= 0 &&
-            cart.slotIndex < MAX_SLOTS &&
-            !slots[cart.slotIndex]
-              ? cart.slotIndex
-              : slots.findIndex((s) => s === null);
-          if (targetSlot !== -1) {
-            const normalized = normalizeCartridge({ ...cart, slotIndex: targetSlot });
-            slots[targetSlot] = normalized;
+
+        const deferred = [];
+        stored.forEach((cart) => {
+          if (!cart || typeof cart !== 'object') return;
+          if (isValidSlotIndex(cart.slotIndex) && !slots[cart.slotIndex]) {
+            const normalized = normalizeCartridge({ ...cart, slotIndex: cart.slotIndex });
+            slots[cart.slotIndex] = normalized;
+          } else {
+            deferred.push(cart);
           }
         });
+
+        deferred.forEach((cart) => {
+          const emptySlot = findFirstEmptySlot();
+          if (emptySlot !== -1) {
+            const normalized = normalizeCartridge({ ...cart, slotIndex: emptySlot });
+            slots[emptySlot] = normalized;
+          } else {
+            unplacedRecords.push({ ...cart });
+          }
+        });
+
+        if (unplacedRecords.length > 0) {
+          ErrorLogger.record({
+            title: 'Shelf Capacity Exceeded on Load',
+            category: 'Storage Notice',
+            source: 'CartridgeLibrary.load',
+            message: `${unplacedRecords.length} stored cartridge record(s) exceeded the 12-slot shelf limit and were preserved without deletion.`,
+            stack: `Loaded ${slots.filter(Boolean).length}/${MAX_SLOTS} shelf slots; ${unplacedRecords.length} additional record(s) kept in storage.`
+          });
+        }
+
         notify();
       }
 
@@ -1999,7 +2153,7 @@ requestAnimationFrame(tick);`,
 
         return {
           id: String(raw.id || ('cart-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7))),
-          slotIndex: typeof raw.slotIndex === 'number' ? raw.slotIndex : 0,
+          slotIndex: isValidSlotIndex(raw.slotIndex) ? raw.slotIndex : 0,
           title,
           description,
           cover,
@@ -2020,16 +2174,18 @@ requestAnimationFrame(tick);`,
       }
 
       async function saveCartridge(draft, preferredSlot = null) {
+        if (preferredSlot !== null && !isValidSlotIndex(preferredSlot)) {
+          return {
+            ok: false,
+            error: `Invalid shelf slot index: ${String(preferredSlot)}.`
+          };
+        }
+
         const existingIdx = draft.id ? slots.findIndex((c) => c && c.id === draft.id) : -1;
 
         if (existingIdx !== -1) {
           let targetSlot = existingIdx;
-          if (
-            typeof preferredSlot === 'number' &&
-            preferredSlot >= 0 &&
-            preferredSlot < MAX_SLOTS &&
-            preferredSlot !== existingIdx
-          ) {
+          if (preferredSlot !== null && preferredSlot !== existingIdx) {
             if (slots[preferredSlot] === null) {
               targetSlot = preferredSlot;
             } else {
@@ -2045,9 +2201,17 @@ requestAnimationFrame(tick);`,
               updatedAt: Date.now()
             }
           });
+
+          const writeResult = await StorageSystem.putCartridge(updated);
+          if (!writeResult || !writeResult.ok) {
+            return {
+              ok: false,
+              error: writeResult?.error || 'Failed to save cartridge to persistent storage.'
+            };
+          }
+
           slots[existingIdx] = null;
           slots[targetSlot] = updated;
-          await StorageSystem.putCartridge(updated);
           selectedSlotIndex = targetSlot;
           notify();
           return { ok: true, cartridge: updated, slotIndex: targetSlot };
@@ -2061,15 +2225,17 @@ requestAnimationFrame(tick);`,
           };
         }
 
-        let targetSlot =
-          typeof preferredSlot === 'number' &&
-          preferredSlot >= 0 &&
-          preferredSlot < MAX_SLOTS &&
-          slots[preferredSlot] === null
-            ? preferredSlot
-            : findFirstEmptySlot();
+        let targetSlot = null;
+        if (preferredSlot !== null) {
+          if (slots[preferredSlot] !== null) {
+            return { ok: false, error: `Slot ${preferredSlot + 1} is already occupied.` };
+          }
+          targetSlot = preferredSlot;
+        } else {
+          targetSlot = findFirstEmptySlot();
+        }
 
-        if (targetSlot === -1) {
+        if (!isValidSlotIndex(targetSlot)) {
           return { ok: false, error: 'No empty shelf slot available (12/12 full).' };
         }
 
@@ -2079,15 +2245,22 @@ requestAnimationFrame(tick);`,
           metadata: { createdAt: Date.now(), updatedAt: Date.now(), author: 'Player' }
         });
 
+        const writeResult = await StorageSystem.putCartridge(created);
+        if (!writeResult || !writeResult.ok) {
+          return {
+            ok: false,
+            error: writeResult?.error || 'Failed to save new cartridge to persistent storage.'
+          };
+        }
+
         slots[targetSlot] = created;
-        await StorageSystem.putCartridge(created);
         selectedSlotIndex = targetSlot;
         notify();
         return { ok: true, cartridge: created, slotIndex: targetSlot };
       }
 
       function selectSlot(slotIndex) {
-        if (slotIndex === null || slotIndex < 0 || slotIndex >= MAX_SLOTS) {
+        if (!isValidSlotIndex(slotIndex)) {
           selectedSlotIndex = null;
           notify();
           return null;
@@ -2141,12 +2314,15 @@ requestAnimationFrame(tick);`,
         }
 
         const emptySlot = findFirstEmptySlot();
-        if (emptySlot === -1) {
+        if (!isValidSlotIndex(emptySlot)) {
           return { ok: false, error: 'No empty shelf slot available (12/12 full).' };
         }
 
         let candidateId = String(parsed.id || ('cart-imp-' + Date.now()));
-        if (slots.some((c) => c && c.id === candidateId)) {
+        if (
+          slots.some((c) => c && c.id === candidateId) ||
+          unplacedRecords.some((c) => c && c.id === candidateId)
+        ) {
           candidateId = candidateId + '-' + Math.random().toString(36).slice(2, 6);
         }
 
@@ -2161,8 +2337,15 @@ requestAnimationFrame(tick);`,
           }
         });
 
+        const writeResult = await StorageSystem.putCartridge(imported);
+        if (!writeResult || !writeResult.ok) {
+          return {
+            ok: false,
+            error: writeResult?.error || 'Failed to persist imported cartridge.'
+          };
+        }
+
         slots[emptySlot] = imported;
-        await StorageSystem.putCartridge(imported);
         selectedSlotIndex = emptySlot;
         notify();
         return { ok: true, cartridge: imported, slotIndex: emptySlot };
@@ -4712,7 +4895,11 @@ requestAnimationFrame(tick);`;
         const bindSlider = (id, key, divisor = 100) => {
           document.getElementById(id)?.addEventListener('input', async (e) => {
             const num = Number(e.target.value);
-            await AudioAndSettings.updateSettings({ [key]: num / divisor });
+            const res = await AudioAndSettings.updateSettings({ [key]: num / divisor });
+            if (!res.ok) {
+              AudioAndSettings.sfx.errorBeep();
+              Toast.show(res.error);
+            }
             await refreshSettingsUI();
           });
         };
