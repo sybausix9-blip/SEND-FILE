@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Freshwater</title>
+<style>
+  html,body{margin:0;height:100%;background:#06131d;overflow:hidden;touch-action:none;
+    user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif}
+  canvas#v{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    image-rendering:pixelated;image-rendering:crisp-edges;cursor:grab;touch-action:none}
+  #cap{position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(18px + env(safe-area-inset-bottom,0px));
+    background:rgba(8,28,40,.62);color:#e8f6ff;font:12px/1.3 monospace;
+    padding:5px 9px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+  #cap.on{opacity:1}
+  #catch{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:#06131d;color:#9fd3e6;font:13px monospace;opacity:0;pointer-events:none;transition:opacity .4s}
+  #catch.on{opacity:1}
+  .glass{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    width:44px;height:44px;border-radius:50%;padding:0;cursor:pointer;
+    background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.06));
+    border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 8px rgba(0,0,0,.3);
+    color:rgba(255,255,255,.85);opacity:.6;display:flex;align-items:center;justify-content:center}
+  .glass:active{opacity:.9}
+  .glass svg{width:20px;height:20px}
+  .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(2,10,16,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+  .modal.on{opacity:1;pointer-events:auto}
+  .modal .box{background:#0e2a3a;color:#e8f6ff;width:min(300px,86vw);padding:18px;border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid rgba(160,220,240,.25)}
+  .modal h2{margin:0 0 8px;font-size:16px;font-weight:600}
+  .modal p{margin:0 0 16px;font-size:13px;line-height:1.45;color:#b8dbe8}
+  .modal .row{display:flex;gap:10px;justify-content:flex-end}
+  .modal button{font:13px system-ui;padding:9px 14px;border-radius:8px;border:0;cursor:pointer;
+    background:#1d4a5e;color:#e8f6ff}
+  .modal button.danger{background:#7a2b2b}
+</style>
+</head>
+<body>
+<canvas id="v"></canvas>
+<div id="cap"></div>
+<div id="catch">the water is settling…</div>
+<button id="reset" class="glass" aria-label="Start a new ecosystem">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg>
+</button>
+<div id="m1" class="modal" role="dialog" aria-modal="true" aria-labelledby="m1t">
+  <div class="box">
+    <h2 id="m1t">Start a new ecosystem?</h2>
+    <p>This will replace the current aquarium with a new one.</p>
+    <div class="row"><button data-cancel>Cancel</button><button id="m1ok">Continue</button></div>
+  </div>
+</div>
+<div id="m2" class="modal" role="dialog" aria-modal="true" aria-labelledby="m2t">
+  <div class="box">
+    <h2 id="m2t">Erase this ecosystem permanently?</h2>
+    <p>Every creature, plant and the history of this aquarium will be deleted and cannot be recovered. A different ecosystem will begin.</p>
+    <div class="row"><button data-cancel>Cancel</button><button id="m2ok" class="danger">Erase and start over</button></div>
+  </div>
+</div>
+<script>
+const SHEET_B64 = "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";
+const ATLAS = {"neon_tetra/swim_a": {"x": 2, "y": 2, "w": 22, "h": 14}, "neon_tetra/swim_b": {"x": 26, "y": 2, "w": 22, "h": 14}, "neon_tetra/turn": {"x": 50, "y": 2, "w": 22, "h": 14}, "neon_tetra/eat": {"x": 74, "y": 2, "w": 22, "h": 14}, "neon_tetra/rest": {"x": 98, "y": 2, "w": 22, "h": 14}, "gourami/swim_a": {"x": 2, "y": 18, "w": 24, "h": 18}, "gourami/swim_b": {"x": 28, "y": 18, "w": 24, "h": 18}, "gourami/turn": {"x": 54, "y": 18, "w": 24, "h": 18}, "gourami/eat": {"x": 80, "y": 18, "w": 24, "h": 18}, "gourami/rest": {"x": 106, "y": 18, "w": 24, "h": 18}, "cory/swim_a": {"x": 2, "y": 38, "w": 24, "h": 14}, "cory/swim_b": {"x": 28, "y": 38, "w": 24, "h": 14}, "cory/turn": {"x": 54, "y": 38, "w": 24, "h": 14}, "cory/eat": {"x": 80, "y": 38, "w": 24, "h": 14}, "cory/rest": {"x": 106, "y": 38, "w": 24, "h": 14}, "shrimp/swim_a": {"x": 2, "y": 54, "w": 26, "h": 16}, "shrimp/swim_b": {"x": 30, "y": 54, "w": 26, "h": 16}, "shrimp/eat": {"x": 58, "y": 54, "w": 26, "h": 16}, "shrimp/rest": {"x": 86, "y": 54, "w": 26, "h": 16}, "snail/crawl_a": {"x": 2, "y": 72, "w": 22, "h": 15}, "snail/crawl_b": {"x": 26, "y": 72, "w": 22, "h": 15}, "snail/rest": {"x": 50, "y": 72, "w": 22, "h": 15}, "plant_algae/sway_0": {"x": 2, "y": 89, "w": 22, "h": 28}, "plant_algae/sway_1": {"x": 26, "y": 89, "w": 22, "h": 28}, "plant_algae/algae_0": {"x": 50, "y": 89, "w": 14, "h": 20}, "plant_algae/algae_1": {"x": 66, "y": 89, "w": 14, "h": 20}, "predator/swim_a": {"x": 2, "y": 119, "w": 28, "h": 12}, "predator/swim_b": {"x": 32, "y": 119, "w": 28, "h": 12}, "predator/turn": {"x": 62, "y": 119, "w": 28, "h": 12}, "predator/eat": {"x": 92, "y": 119, "w": 28, "h": 12}, "predator/rest": {"x": 122, "y": 119, "w": 28, "h": 12}, "rock_big/big_0": {"x": 2, "y": 133, "w": 40, "h": 26}, "rock_big/big_1": {"x": 44, "y": 133, "w": 34, "h": 22}, "rock_big/roof": {"x": 80, "y": 133, "w": 60, "h": 14}, "rock/rock_0": {"x": 2, "y": 161, "w": 18, "h": 12}, "rock/rock_1": {"x": 22, "y": 161, "w": 14, "h": 10}, "rock/rock_2": {"x": 38, "y": 161, "w": 22, "h": 14}, "rock/rock_3": {"x": 62, "y": 161, "w": 12, "h": 9}, "terrain/gravel": {"x": 2, "y": 177, "w": 16, "h": 16}, "terrain/sand": {"x": 20, "y": 177, "w": 16, "h": 16}};
+(() => {
+'use strict';
+
+// ---------- constants ----------
+const VW = 195, VH = 416, WORLD_W = 4000;
+const FLOOR_BASE = 362, FLOOR_OUT_Y = 330, FLOOR_H = VH - FLOOR_OUT_Y;
+const FAR_W = 800, FAR_H = 140, FAR_Y = 276;
+const DAY_LEN = 720;            // simulated seconds per day/night cycle
+const SIM_DT = 0.1;             // live simulation step (s)
+const OFF_DT = 60;              // offline catch-up step (s)
+const MAX_ELAPSED = 365 * 86400;
+const MAX_CREATURES = 260, ALGAE_CAP = 70, DETRITUS_CAP = 140;
+const CELL = 24, GC = Math.ceil(WORLD_W / CELL), GR = Math.ceil(VH / CELL);
+const SAVE_VERSION = 1, DB_NAME = 'aquarium-db', STORE = 'state';
+const CONS = [0.25, 0.9, 0.3, 0.2, 0.15, 0];   // food units per individual per step
+
+// species indices
+const NEON = 0, GOUR = 1, CORY = 2, SHRIMP = 3, SNAIL = 4, PRED = 5;
+
+const SPECIES = [
+  { name:'Neon tetra', row:'neon_tetra', speed:16, burst:28, zone:[60,300], life:900,  mature:150, metab:0.0025, rB:0.0015, K:70, gain:0.12,
+    diet:{algae:0.8, det:0.5}, school:true, diurnal:true, fear:true },
+  { name:'Gourami', row:'gourami', speed:9, burst:14, zone:[90,320], life:1500, mature:400, metab:0.0012, rB:0.0006, K:16, gain:0.10,
+    diet:{plant:1.0, algae:0.5, det:0.3}, diurnal:true, fear:true },
+  { name:'Corydoras', row:'cory', speed:6, burst:10, bottom:6, life:1200, mature:300, metab:0.0015, rB:0.0009, K:24, gain:0.10,
+    diet:{det:1.0, algae:0.6}, fear:true },
+  { name:'Shrimp', row:'shrimp', speed:5, burst:9, bottom:7, life:700, mature:200, metab:0.002, rB:0.0014, K:32, gain:0.10,
+    diet:{det:1.0, algae:0.7}, fear:true },
+  { name:'Snail', row:'snail', speed:2.5, burst:4, bottom:6, life:2000, mature:400, metab:0.0008, rB:0.0004, K:26, gain:0.08,
+    diet:{algae:1.0} },
+  { name:'Predator', row:'predator', speed:22, burst:42, zone:[80,300], life:1100, mature:500, metab:0.0035, rB:0.0004, K:6, gain:0.6,
+    predator:true },
+];
+
+// ---------- deterministic helpers ----------
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const clampi = (v, a, b) => (v < a ? a : v > b ? b : v) | 0;
+const avg = arr => (arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0);
+const mix3 = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
+function gauss(rnd) { return (rnd() + rnd() + rnd() - 1.5) * 1.2; }
+function defaultTraits() { return { spd:1, vis:1, hun:1, life:1, rep:1, sns:1 }; }
+function sanitizeTraits(t) {
+  const d = defaultTraits(), o = {};
+  for (const k in d) o[k] = clamp(+(t && t[k]) || 1, 0.5, 1.6);
+  return o;
+}
+function mutateTraits(p, rnd = Math.random) {
+  const m = v => {
+    let n = v + gauss(rnd) * 0.03;
+    if (rnd() < 0.03) n += gauss(rnd) * 0.2;   // occasional mutation, may be harmful or neutral
+    return clamp(n, 0.5, 1.6);
+  };
+  return { spd:m(p.spd), vis:m(p.vis), hun:m(p.hun), life:m(p.life), rep:m(p.rep), sns:m(p.sns) };
+}
+
+// ---------- sprites ----------
+function spr(key) {
+  const f = ATLAS[key];
+  if (!f) throw new Error('missing sprite ' + key);
+  return f;
+}
+
+// ---------- terrain (fully determined by seed) ----------
+function buildTerrain(seed) {
+  const r = rng((seed ^ 0x5bd1e995) >>> 0);
+  const fp0 = r() * 6.283, fp1 = r() * 6.283, amp = 3 + r() * 5;
+  const floorAt = x => FLOOR_BASE + Math.sin(x * 0.009 + fp0) * amp + Math.sin(x * 0.023 + fp1) * amp * 0.4;
+  const rocks = [], obstacles = [], caves = [], plants = [];
+  const addRock = (key, x, top) => {
+    const f = spr(key);
+    rocks.push({ key, x: Math.round(x), y: Math.round(top), w: f.w, h: f.h });
+    obstacles.push({ x0: x + 1, y0: top + 2, x1: x + f.w - 1, y1: top + f.h });
+  };
+  const small = ['rock/rock_0', 'rock/rock_1', 'rock/rock_2', 'rock/rock_3'];
+  let x = 50;
+  while (x < WORLD_W - 180) {
+    const roll = r();
+    if (roll < 0.18) {                       // cave: two pillars and a roof with usable gap
+      const fl = Math.round(floorAt(x));
+      addRock('rock_big/big_0', x, fl + 2 - 26);
+      addRock('rock_big/big_1', x + 70, Math.round(floorAt(x + 70)) + 2 - 22);
+      addRock('rock_big/roof', x + 5, fl - 42);
+      caves.push({ x: x + 55, y: fl - 8 });
+      x += 170 + r() * 140;
+    } else if (roll < 0.72) {                // rock cluster
+      const n = 2 + Math.floor(r() * 3);
+      let cx = x;
+      for (let k = 0; k < n; k++) {
+        const key = small[Math.floor(r() * 4)];
+        const f = spr(key);
+        addRock(key, cx, Math.round(floorAt(cx)) + 2 - f.h);
+        cx += f.w * 0.8 + r() * 6;
+      }
+      x = cx + 120 + r() * 160;
+    } else {
+      x += 120 + r() * 200;                 // open sand
+    }
+  }
+  let px = 30;
+  while (px < WORLD_W - 30) {
+    const blocked = rocks.some(rk => px > rk.x - 6 && px < rk.x + rk.w + 6);
+    if (!blocked) plants.push({ x: Math.round(px), fy: floorAt(px) });
+    px += 40 + r() * 70;
+  }
+  return { floorAt, rocks, obstacles, caves, plants };
+}
+
+function blocked(T, x, y) {
+  for (const o of T.obstacles) if (x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1) return true;
+  return false;
+}
+
+function algaeSpot(T, rnd) {
+  if (T.rocks.length && rnd() < 0.55) {
+    const rk = T.rocks[Math.floor(rnd() * T.rocks.length)];
+    return { x: Math.round(rk.x + 3 + rnd() * (rk.w - 6)), y: rk.y + 2, h: 0.6 + rnd() * 0.4 };
+  }
+  const x = Math.round(20 + rnd() * (WORLD_W - 40));
+  return { x, y: Math.round(T.floorAt(x)) + 2, h: 0.6 + rnd() * 0.4 };
+}
+
+function randomPointFor(T, s, rnd) {
+  const sp = SPECIES[s];
+  const x = 12 + rnd() * (WORLD_W - 24);
+  if (sp.bottom !== undefined) return [x, T.floorAt(x) - sp.bottom];
+  const [a, b] = sp.zone;
+  return [x, a + rnd() * (b - a)];
+}
+
+// ---------- world state ----------
+let state = null;
+const GRID = Array.from({ length: GC * GR }, () => []);
+const NB = [];
+
+function makeCreature(s, x, y, tr, age) {
+  return {
+    id: 0, s, x, y, px: x, py: y, vx: 0, vy: 0,
+    e: 0.6 + Math.random() * 0.3, h: 1, age: age || 0, cd: 5 + Math.random() * 10,
+    st: 'wander', restT: 0, eatT: 0, turnT: 0, searchT: 0, wT: 0, wp: null,
+    animPh: Math.random(), face: Math.random() < 0.5 ? 1 : -1, tgt: null, tr, alive: true,
+  };
+}
+function spawn(s, x, y, tr, age) {
+  const c = makeCreature(s, x, y, tr, age);
+  c.id = state.nextId++;
+  return c;
+}
+
+function kill(c) {
+  if (!c.alive) return;
+  c.alive = false;
+  state.detritus.push({ x: c.x, y: c.y, v: 1.2, settled: false, t: 0 });
+  state.nutrient = Math.min(1, state.nutrient + 0.002);
+}
+
+// ---------- spatial queries (uses grid built once per tick) ----------
+function buildGrid() {
+  for (let i = 0; i < GRID.length; i++) GRID[i].length = 0;
+  for (const c of state.creatures) {
+    const gx = clampi(Math.floor(c.x / CELL), 0, GC - 1);
+    const gy = clampi(Math.floor(c.y / CELL), 0, GR - 1);
+    GRID[gy * GC + gx].push(c);
+  }
+}
+function neighbors(c, r, pred) {
+  NB.length = 0;
+  const x0 = clampi(Math.floor((c.x - r) / CELL), 0, GC - 1), x1 = clampi(Math.floor((c.x + r) / CELL), 0, GC - 1);
+  const y0 = clampi(Math.floor((c.y - r) / CELL), 0, GR - 1), y1 = clampi(Math.floor((c.y + r) / CELL), 0, GR - 1);
+  const r2 = r * r;
+  for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
+    for (const o of GRID[gy * GC + gx]) {
+      if (o === c || !o.alive || (pred && !pred(o))) continue;
+      const dx = o.x - c.x, dy = o.y - c.y;
+      if (dx * dx + dy * dy <= r2) NB.push(o);
+    }
+  }
+  return NB;
+}
+function nearest(c, r, pred) {
+  let best = null, bd = Infinity;
+  for (const o of neighbors(c, r, pred)) {
+    const d = Math.hypot(o.x - c.x, o.y - c.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+// ---------- food ----------
+function plantPos(i) {
+  const p = state.T.plants[i];
+  return { x: p.x, y: p.fy - 14 };
+}
+function foodPos(t) {
+  if (t.k === 'plant') return plantPos(t.i);
+  if (t.k === 'algae') return t.a.gone ? null : { x: t.a.x, y: t.a.y - 8 };
+  return t.d.v <= 0 ? null : { x: t.d.x, y: t.d.y };
+}
+function findFood(c) {
+  const sp = SPECIES[c.s];
+  const R = 140 * c.tr.sns;
+  let best = null, bestScore = Infinity;
+  for (const kind in sp.diet) {
+    const pref = sp.diet[kind];
+    if (kind === 'plant') {
+      for (let i = 0; i < state.plantsH.length; i++) {
+        if (state.plantsH[i] < 0.15) continue;
+        const p = plantPos(i), d = Math.hypot(p.x - c.x, p.y - c.y);
+        if (d < R && d / pref < bestScore) { bestScore = d / pref; best = { k: 'plant', i }; }
+      }
+    } else if (kind === 'algae') {
+      for (const a of state.algae) {
+        if (a.gone || a.h < 0.15) continue;
+        const d = Math.hypot(a.x - c.x, a.y - 8 - c.y);
+        if (d < R && d / pref < bestScore) { bestScore = d / pref; best = { k: 'algae', a }; }
+      }
+    } else if (kind === 'det') {
+      for (const d0 of state.detritus) {
+        if (d0.v <= 0) continue;
+        const d = Math.hypot(d0.x - c.x, d0.y - c.y);
+        if (d < R && d / pref < bestScore) { bestScore = d / pref; best = { k: 'det', d: d0 }; }
+      }
+    }
+  }
+  return best;
+}
+function eat(c, dt) {
+  const sp = SPECIES[c.s], t = c.tgt;
+  c.eatT = 0.3;
+  c.e = Math.min(1, c.e + sp.gain * dt * 4);
+  if (t.k === 'plant') state.plantsH[t.i] = Math.max(0, state.plantsH[t.i] - dt * 0.25);
+  else if (t.k === 'algae') { t.a.h -= dt * 0.3; if (t.a.h <= 0) t.a.gone = true; }
+  else t.d.v -= dt * 0.5;
+  if (c.e > 0.95) c.tgt = null;
+}
+
+// ---------- creature update ----------
+function flock(c, dt) {
+  const nb = neighbors(c, 30 * c.tr.sns, o => o.s === c.s);
+  if (!nb.length) return;
+  let cx = 0, cy = 0, avx = 0, avy = 0, sx = 0, sy = 0;
+  for (const o of nb) {
+    cx += o.x; cy += o.y; avx += o.vx; avy += o.vy;
+    const dx = c.x - o.x, dy = c.y - o.y, d2 = dx * dx + dy * dy;
+    if (d2 > 0.01 && d2 < 49) { sx += dx / d2; sy += dy / d2; }
+  }
+  const n = nb.length;
+  const ax = (cx / n - c.x) * 0.05 + (avx / n - c.vx) * 0.3 + sx * 8;
+  const ay = (cy / n - c.y) * 0.05 + (avy / n - c.vy) * 0.3 + sy * 8;
+  c.vx += ax * dt * 5;
+  c.vy += ay * dt * 5;
+}
+
+function updateCreature(c, dt) {
+  const sp = SPECIES[c.s];
+  c.px = c.x; c.py = c.y;
+  c.age += dt;
+  if (c.age > sp.life * c.tr.life) { kill(c); return; }
+
+  // metabolism: temperature, low oxygen and resting all change the cost
+  const hot = Math.max(0, state.temp - 27) * 0.05;
+  const lowO2 = clamp((0.3 - state.o2) / 0.3, 0, 1) * 2;
+  const restMul = c.restT > 0 ? 0.4 : 1;
+  c.e -= sp.metab * c.tr.hun * (0.8 + 0.2 * c.tr.spd) * (1 + hot + lowO2) * restMul * dt;
+  c.e = clamp(c.e, -0.2, 1);
+  if (c.e < 0) { c.h -= dt * 0.02; if (c.h <= 0) { kill(c); return; } }
+  else c.h = Math.min(1, c.h + dt * 0.004);
+  if (state.quality < 0.35 && Math.random() < dt * 0.01) {
+    c.h -= 0.15;
+    if (c.h <= 0) { kill(c); return; }
+  }
+  if (c.age > sp.mature && Math.random() < dt / 60) {
+    state.detritus.push({ x: c.x, y: c.y, v: 0.4, settled: false, t: 0 });   // waste
+  }
+
+  if (c.restT > 0) c.restT -= dt;
+  if (c.eatT > 0) c.eatT -= dt;
+  if (c.turnT > 0) c.turnT -= dt;
+  if (c.cd > 0) c.cd -= dt;
+  if (c.wT > 0) c.wT -= dt;
+  if (c.searchT > 0) c.searchT -= dt;
+
+  const spd = sp.speed * c.tr.spd * (c.age < sp.mature ? 0.7 : 1);
+  let mode = 'wander', tx = null, ty = null, vmax = spd;
+  let fled = false;
+
+  // 1. escape: prey flee the nearest predator
+  if (sp.fear) {
+    const p = nearest(c, 45 * c.tr.sns, o => SPECIES[o.s].predator);
+    if (p) {
+      mode = 'flee';
+      tx = c.x + (c.x - p.x) * 6; ty = c.y + (c.y - p.y) * 6;
+      vmax = sp.burst * c.tr.spd;
+      c.restT = 0; c.eatT = 0; c.tgt = null; fled = true;
+    }
+  }
+
+  if (!fled) {
+    if (sp.predator) {
+      if (c.restT > 0) { mode = 'rest'; vmax = 0; }
+      else if (state.L > 0.6 && c.e > 0.5) {               // daytime: shelter in a cave
+        let cv = null, bd = Infinity;
+        for (const cc of state.T.caves) { const d = Math.hypot(cc.x - c.x, cc.y - c.y); if (d < bd) { bd = d; cv = cc; } }
+        tx = cv.x; ty = cv.y; mode = 'hide'; vmax = spd * 0.8;
+        if (bd < 4) { c.restT = 2; mode = 'rest'; vmax = 0; }
+      } else if (c.e < 0.9) {                               // hunt neon tetras
+        const prey = nearest(c, 90 * c.tr.sns, o => o.s === NEON);
+        if (prey) {
+          tx = prey.x; ty = prey.y; mode = 'hunt'; vmax = sp.burst * c.tr.spd;
+          if (Math.hypot(prey.x - c.x, prey.y - c.y) < 5) {
+            kill(prey); prey.alive = false;
+            c.e = Math.min(1, c.e + sp.gain);
+            c.restT = 8; mode = 'rest'; vmax = 0;
+          }
+        }
+      }
+    } else {
+      const hungry = c.e < 0.55;
+      if (c.restT > 0) { mode = 'rest'; vmax = 0; }
+      else if (state.L < 0.2 && sp.diurnal && c.e > 0.4) {  // night: sleep in the plants
+        const pl = nearestPlantTo(c);
+        if (pl) {
+          tx = pl.x; ty = pl.y; mode = 'seek';
+          if (Math.hypot(pl.x - c.x, pl.y - c.y) < 5) { c.restT = 1; mode = 'rest'; vmax = 0; }
+        }
+      } else if (hungry || (c.e < 0.8 && c.tgt)) {
+        if (!c.tgt || c.searchT <= 0) { c.tgt = findFood(c); c.searchT = 1.5; }
+        const p = c.tgt ? foodPos(c.tgt) : null;
+        if (!p) c.tgt = null;
+        else {
+          tx = p.x; ty = p.y; mode = 'eat'; vmax = spd * 1.1;
+          if (Math.hypot(p.x - c.x, p.y - c.y) < 7) { eat(c, dt); mode = 'eat'; vmax = 0; }
+        }
+      } else if (c.e > 0.85 && Math.random() < dt * 0.02) {
+        c.restT = 3 + Math.random() * 4; mode = 'rest'; vmax = 0;
+      } else {
+        if (sp.school) { flock(c, dt); mode = 'school'; }
+        if (c.wT <= 0 || !c.wp || Math.hypot(c.wp.x - c.x, c.wp.y - c.y) < 4) {
+          const wx = clamp(c.x + (Math.random() - 0.5) * 220, 10, WORLD_W - 10);
+          c.wp = {
+            x: wx,
+            y: sp.bottom !== undefined ? state.T.floorAt(wx) - sp.bottom : sp.zone[0] + Math.random() * (sp.zone[1] - sp.zone[0]),
+          };
+          c.wT = 3 + Math.random() * 4;
+        }
+        tx = c.wp.x; ty = c.wp.y;
+      }
+    }
+  }
+
+  // steer toward the target (or ease to rest)
+  if (vmax > 0 && tx !== null) {
+    const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, dt * (mode === 'flee' ? 6 : 3));
+    c.vx += (dx / d * vmax - c.vx) * k;
+    c.vy += (dy / d * vmax - c.vy) * k;
+  } else {
+    const k = Math.min(1, dt * 3);
+    c.vx += (0 - c.vx) * k;
+    c.vy += (0 - c.vy) * k;
+  }
+
+  // obstacle avoidance: never pass through terrain
+  const lx = c.x + c.vx * 0.6, ly = c.y + c.vy * 0.6;
+  if (blocked(state.T, lx, ly)) {
+    if (!blocked(state.T, c.x, c.y - 6)) c.vy = -Math.max(6, Math.abs(c.vy) + 4);
+    else { c.vx = -c.vx; c.vy = -6; }
+  }
+  if (blocked(state.T, c.x, c.y)) c.y -= 1;
+
+  c.x += c.vx * dt;
+  c.y += c.vy * dt;
+  if (c.x < 4) { c.x = 4; c.vx = Math.abs(c.vx); }
+  if (c.x > WORLD_W - 4) { c.x = WORLD_W - 4; c.vx = -Math.abs(c.vx); }
+
+  const fl = state.T.floorAt(c.x);
+  if (sp.bottom !== undefined && mode !== 'flee') {
+    c.y += (fl - sp.bottom - c.y) * Math.min(1, dt * 4);
+    c.vy *= 0.5;
+  } else if (sp.zone && (mode === 'wander' || mode === 'school')) {
+    c.y = clamp(c.y, sp.zone[0], sp.zone[1]);
+  }
+  if (c.y > fl - 3) { c.y = fl - 3; if (c.vy > 0) c.vy = 0; }
+  if (c.y < 4) c.y = 4;
+
+  if (Math.abs(c.vx) > 0.8 && Math.sign(c.vx) !== c.face) { c.face = Math.sign(c.vx); c.turnT = 0.25; }
+  const sMag = Math.hypot(c.vx, c.vy);
+  c.animPh = (c.animPh + dt * (0.6 + sMag / Math.max(1, sp.speed)) * 1.2) % 1;
+  c.st = mode;
+}
+
+function nearestPlantTo(c) {
+  let best = null, bd = Infinity;
+  for (let i = 0; i < state.plantsH.length; i++) {
+    const p = plantPos(i), d = Math.hypot(p.x - c.x, p.y - c.y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+
+function tryReproduce(c, dt, pending) {
+  const sp = SPECIES[c.s];
+  if (c.cd > 0 || c.age < sp.mature || c.e < 0.75 || c.h < 0.6) return;
+  if (state.o2 < 0.25 || state.quality < 0.35) return;
+  const N = state.counts[c.s];
+  if (N >= sp.K || state.creatures.length + pending.length >= MAX_CREATURES) return;
+  const food = sp.predator ? clamp(state.counts[NEON] / (N * 20 + 1), 0.1, 1) : state.food;
+  if (Math.random() < dt * sp.rB * c.tr.rep * food * (1 - N / sp.K)) {
+    c.e -= 0.25;
+    c.cd = 25;
+    pending.push(spawn(c.s, c.x + (Math.random() - 0.5) * 8, c.y + (Math.random() - 0.5) * 4, mutateTraits(c.tr), 0));
+  }
+}
+
+// ---------- environment ----------
+function envTick(dt) {
+  const ph = state.simTime / DAY_LEN * Math.PI * 2;
+  state.L = clamp(Math.sin(ph) * 1.1 + 0.15, 0, 1);
+  state.temp = 24 + Math.sin(ph) * 2;
+  const Lp = 0.08 + 0.92 * state.L;
+  const nutF = clamp(state.nutrient * 2, 0.1, 1);
+
+  const H = state.plantsH;
+  for (let i = 0; i < H.length; i++) H[i] = Math.min(1, H[i] + dt * 0.01 * Lp * nutF);
+  for (const a of state.algae) a.h = Math.min(1, a.h + dt * 0.02 * Lp * nutF);
+  if (state.nutrient > 0.55 && state.algae.length < ALGAE_CAP && Math.random() < dt * 0.08) {
+    state.algae.push(algaeSpot(state.T, Math.random));          // algae bloom
+  }
+  if (state.algae.some(a => a.gone || a.h <= 0)) {
+    state.algae = state.algae.filter(a => !a.gone && a.h > 0);
+  }
+
+  // detritus sinks, settles, then is removed
+  for (const d of state.detritus) {
+    if (d.settled) d.t += dt;
+    else {
+      d.y += 6 * dt;
+      const fl = state.T.floorAt(d.x) - 2;
+      if (d.y >= fl) { d.y = fl; d.settled = true; }
+    }
+  }
+  state.detritus = state.detritus.filter(d => d.v > 0 && !(d.settled && d.t > 60));
+  if (state.detritus.length > DETRITUS_CAP) state.detritus.splice(0, state.detritus.length - DETRITUS_CAP);
+
+  // nutrients: deaths add, decay removes in proportion to the current level
+  state.nutrient = clamp(state.nutrient - dt * 0.0003 * state.nutrient, 0, 1);
+}
+
+function envSlow() {
+  const counts = [0, 0, 0, 0, 0, 0];
+  let total = 0;
+  for (const c of state.creatures) { counts[c.s]++; total++; }
+  state.counts = counts;
+  const L = state.L, Lp = 0.08 + 0.92 * L;
+  const nutF = clamp(state.nutrient * 2, 0.1, 1);
+  const pAvg = avg(state.plantsH);
+  const aAvg = avg(state.algae.map(a => a.h));
+  const supply = (state.plantsH.length * 0.9 * pAvg + state.algae.length * 0.5 * aAvg) * (0.4 + 0.6 * L) * nutF;
+  let demand = 0;
+  for (let i = 0; i < 6; i++) demand += counts[i] * CONS[i];
+  state.food = clamp(supply / Math.max(demand, 1), 0.05, 1);
+  state.o2 = clamp(0.3 + 0.5 * pAvg * Lp - total * 0.0004, 0, 1);
+  state.quality = clamp(1 - state.nutrient * 0.7 - state.detritus.length / 500, 0, 1);
+}
+
+function simTick(dt) {
+  state.simTime += dt;
+  state.tick++;
+  envTick(dt);
+  if (state.tick % 10 === 0) envSlow();
+  buildGrid();
+  const pending = [];
+  for (const c of state.creatures) {
+    if (!c.alive) continue;
+    updateCreature(c, dt);
+    if (c.alive) tryReproduce(c, dt, pending);
+  }
+  for (const p of pending) state.creatures.push(p);
+  state.creatures = state.creatures.filter(c => c.alive);
+}
+
+// ---------- offline catch-up (aggregate model, no per-frame simulation) ----------
+function advanceOffline(seconds) {
+  seconds = clamp(seconds, 0, MAX_ELAPSED);
+  if (!(seconds > 0)) return;
+  const rnd = Math.random;
+  let counts = [0, 0, 0, 0, 0, 0];
+  for (const c of state.creatures) counts[c.s]++;
+  let nut = state.nutrient;
+  const plants = state.plantsH.length;
+  const pAvg = avg(state.plantsH);
+  const aN = state.algae.length, aAvg = avg(state.algae.map(a => a.h));
+  const L = 0.55;
+  const steps = Math.floor(seconds / OFF_DT), rem = seconds - steps * OFF_DT;
+
+  for (let k = 0; k <= steps; k++) {
+    const dt = k < steps ? OFF_DT : rem;
+    if (dt <= 0) break;
+    const nutF = clamp(nut * 2, 0.1, 1);
+    const supply = (plants * 0.9 * pAvg + aN * 0.5 * aAvg) * (0.4 + 0.6 * L) * nutF;
+    let demand = 0;
+    for (let i = 0; i < 6; i++) demand += counts[i] * CONS[i];
+    const food = clamp(supply / Math.max(demand, 1), 0.05, 1);
+    const q = clamp(1 - nut * 0.7, 0, 1);
+    const kills = Math.min(counts[NEON], counts[PRED] * counts[NEON] * 0.00004 * dt);
+    const fp = clamp(kills / Math.max(counts[PRED] * 0.2, 0.001), 0, 1);
+
+    const next = [0, 0, 0, 0, 0, 0];
+    let stepDeaths = 0;
+    for (let i = 0; i < 6; i++) {
+      const N = counts[i];
+      if (N <= 0) continue;
+      const sp = SPECIES[i];
+      const fi = i === PRED ? fp : food;
+      const births = N * sp.rB * fi * Math.max(0, 1 - N / sp.K) * q * dt;
+      const nat = N * dt / sp.life;
+      const starv = N * Math.max(0, 0.6 - fi) * dt / 400;
+      const disease = N * (q < 0.35 ? 0.00005 : 0.000005) * dt;
+      const predLoss = i === NEON ? kills : 0;
+      const loss = nat + starv + disease + predLoss;
+      stepDeaths += loss;
+      next[i] = Math.max(0, N + births - loss);
+    }
+    counts = next;
+    if (rnd() < dt / (90 * 86400)) counts[Math.floor(rnd() * 6)] *= 0.7;   // rare disease outbreak
+    nut = clamp(nut + stepDeaths * 0.002 - dt * 0.0003 * nut, 0, 1);
+  }
+
+  state.nutrient = nut;
+  state.detritus = [];
+  const decay = Math.exp(-seconds / (3 * 86400));
+  const eq = nut < 0.7 ? 0.85 : 0.5;
+  state.plantsH = state.plantsH.map(h => clamp(eq + (h - eq) * decay, 0, 1));
+  for (const a of state.algae) a.h = Math.max(a.h, 0.5);
+
+  // reconcile individuals with the aggregate counts
+  const byS = [[], [], [], [], [], []];
+  for (const c of state.creatures) byS[c.s].push(c);
+  const out = [];
+  for (let s = 0; s < 6; s++) {
+    const sp = SPECIES[s];
+    const target = Math.max(0, Math.round(counts[s]));
+    const list = byS[s];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    const keep = list.slice(0, target);
+    for (const c of keep) {
+      c.age = Math.min(c.age + seconds, sp.life * c.tr.life * 0.9);
+      c.id = state.nextId++;
+      out.push(c);
+    }
+    for (let k = keep.length; k < target; k++) {
+      const parent = keep.length ? keep[Math.floor(rnd() * keep.length)] : null;
+      const tr = parent ? mutateTraits(parent.tr, rnd) : defaultTraits();
+      const [x, y] = randomPointFor(state.T, s, rnd);
+      const c = makeCreature(s, x, y, tr, rnd() * sp.mature * 1.5);
+      c.id = state.nextId++;
+      out.push(c);
+    }
+  }
+  state.creatures = out;
+  state.simTime += seconds;
+}
+
+// ---------- world creation and restore ----------
+function newWorld(seed) {
+  const r = rng(seed + 1);
+  const T = buildTerrain(seed);
+  state = {
+    seed, T, simTime: Math.floor(r() * DAY_LEN), nutrient: 0.2 + r() * 0.3,
+    o2: 0.8, quality: 0.9, food: 1, L: 0.5, temp: 24, tick: 0,
+    counts: [0, 0, 0, 0, 0, 0], creatures: [], detritus: [], algae: [],
+    plantsH: T.plants.map(() => 0.7 + r() * 0.3), nextId: 1, flakeTimes: [],
+  };
+  for (let i = 0; i < 26; i++) state.algae.push(algaeSpot(T, r));
+  const base = [28, 6, 10, 8, 6, 2], spread = [12, 4, 6, 4, 3, 2];
+  for (let s = 0; s < SPECIES.length; s++) {
+    const n = base[s] + Math.floor(r() * spread[s]);
+    for (let k = 0; k < n; k++) {
+      const [x, y] = randomPointFor(T, s, r);
+      state.creatures.push(spawn(s, x, y, mutateTraits(defaultTraits(), r), r() * SPECIES[s].mature * 1.5));
+    }
+  }
+}
+
+function validSnapshot(o) {
+  if (!o || o.v !== SAVE_VERSION) return false;
+  if (!Number.isFinite(o.seed) || !Number.isFinite(o.simTime) || !Number.isFinite(o.savedAt)) return false;
+  if (!Array.isArray(o.creatures) || !Array.isArray(o.plantsH) || !Array.isArray(o.algae) || !Array.isArray(o.detritus)) return false;
+  return o.creatures.every(c => Number.isFinite(c.x) && Number.isFinite(c.y) && c.s >= 0 && c.s < SPECIES.length);
+}
+
+function restoreWorld(o) {
+  const T = buildTerrain(o.seed | 0);
+  state = {
+    seed: o.seed | 0, T, simTime: +o.simTime, nutrient: clamp(+o.nutrient || 0.3, 0, 1),
+    o2: 0.8, quality: 0.9, food: 1, L: 0.5, temp: 24, tick: 0,
+    counts: [0, 0, 0, 0, 0, 0], creatures: [], detritus: [], algae: [],
+    plantsH: [], nextId: Math.max(1, o.nextId | 0), flakeTimes: [],
+  };
+  state.plantsH = (o.plantsH.length === T.plants.length ? o.plantsH : T.plants.map(() => 0.8))
+    .map(h => clamp(+h || 0, 0, 1));
+  state.algae = o.algae.slice(0, ALGAE_CAP)
+    .map(a => ({ x: +a.x, y: +a.y, h: clamp(+a.h || 0.5, 0.05, 1) }))
+    .filter(a => Number.isFinite(a.x) && Number.isFinite(a.y));
+  state.detritus = o.detritus.slice(-DETRITUS_CAP)
+    .map(d => ({ x: +d.x, y: +d.y, v: clamp(+d.v || 0.5, 0.01, 3), settled: !!d.settled, t: 0 }));
+  for (const s of o.creatures.slice(0, MAX_CREATURES)) {
+    const c = makeCreature(s.s, +s.x, +s.y, sanitizeTraits(s.tr), Math.max(0, +s.age || 0));
+    c.id = state.nextId++;
+    c.vx = clamp(+s.vx || 0, -60, 60);
+    c.vy = clamp(+s.vy || 0, -60, 60);
+    c.e = clamp(+s.e || 0.5, -0.2, 1);
+    c.h = clamp(+s.h || 1, 0, 1);
+    c.cd = Math.max(0, +s.cd || 0);
+    c.face = s.face === -1 ? -1 : 1;
+    state.creatures.push(c);
+  }
+}
+
+function snapshot() {
+  return {
+    v: SAVE_VERSION, seed: state.seed, simTime: state.simTime, savedAt: Date.now(),
+    nutrient: state.nutrient,
+    plantsH: state.plantsH.map(h => Math.round(h * 1000) / 1000),
+    algae: state.algae.map(a => ({ x: Math.round(a.x), y: Math.round(a.y), h: Math.round(a.h * 1000) / 1000 })),
+    detritus: state.detritus.map(d => ({ x: Math.round(d.x), y: Math.round(d.y), v: Math.round(d.v * 100) / 100, s: d.settled ? 1 : 0 })),
+    creatures: state.creatures.filter(c => c.alive).map(c => ({
+      s: c.s, x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10,
+      vx: Math.round(c.vx * 100) / 100, vy: Math.round(c.vy * 100) / 100,
+      e: Math.round(c.e * 1000) / 1000, h: Math.round(c.h * 1000) / 1000,
+      age: Math.round(c.age), cd: Math.round(c.cd * 10) / 10, tr: c.tr, face: c.face,
+    })),
+    nextId: state.nextId,
+  };
+}
+
+// ---------- rendering ----------
+const canvas = document.getElementById('v');
+canvas.width = VW; canvas.height = VH;
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const sheetImg = new Image();
+sheetImg.src = 'data:image/png;base64,' + SHEET_B64;
+
+let bgCanvas, farCanvas, floorCanvas, drawScale = 1;
+const MOTES = Array.from({ length: 36 }, () => ({
+  bx: Math.random() * VW, by: Math.random() * VH, sp: 3 + Math.random() * 7, par: 0.3 + Math.random() * 0.5,
+}));
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  return c;
+}
+function drawTileTo(g, key, x, y) {
+  const f = spr(key);
+  g.drawImage(sheetImg, f.x, f.y, f.w, f.h, x, y, f.w, f.h);
+}
+function drawAt(key, x, y, flip) {
+  const f = spr(key);
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(sheetImg, f.x, f.y, f.w, f.h, -(f.w >> 1), -(f.h >> 1), f.w, f.h);
+  ctx.restore();
+}
+function drawTL(key, x, y) {
+  const f = spr(key);
+  ctx.drawImage(sheetImg, f.x, f.y, f.w, f.h, Math.round(x), Math.round(y), f.w, f.h);
+}
+
+function buildStatics(T) {
+  bgCanvas = makeCanvas(VW, VH);
+  const bg = bgCanvas.getContext('2d');
+  for (let y = 0; y < VH; y++) {
+    const t = y / VH;
+    const top = mix3([110, 200, 225], [30, 112, 150], Math.min(1, t * 2.2));
+    const c = mix3(top, [8, 36, 66], Math.max(0, (t - 0.45) / 0.55));
+    bg.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+    bg.fillRect(0, y, VW, 1);
+  }
+
+  farCanvas = makeCanvas(FAR_W, FAR_H);
+  const fg = farCanvas.getContext('2d');
+  fg.fillStyle = '#14405a';
+  for (let x = 0; x < FAR_W; x++) {
+    const h = 52 + 22 * Math.sin(x * 0.021 + 1.3) + 12 * Math.sin(x * 0.067 + 2.1);
+    fg.fillRect(x, Math.round(h), 1, FAR_H - Math.round(h));
+  }
+
+  floorCanvas = makeCanvas(WORLD_W, FLOOR_H);
+  const fl = floorCanvas.getContext('2d');
+  for (let bx = 0; bx < WORLD_W; bx += 16) {
+    const top = Math.round(T.floorAt(bx)) - FLOOR_OUT_Y;
+    for (let y = Math.max(0, top); y < FLOOR_H; y += 16) {
+      const gravel = Math.sin(bx * 0.013 + y * 0.05) > 0.55;
+      drawTileTo(fl, gravel ? 'terrain/gravel' : 'terrain/sand', bx, y);
+    }
+  }
+}
+
+function render(alpha) {
+  const camR = Math.round(camX);
+  ctx.drawImage(bgCanvas, 0, 0);
+
+  // far ridge, parallax
+  const farOff = Math.round(camX * 0.35) % FAR_W;
+  ctx.drawImage(farCanvas, -farOff, FAR_Y);
+  ctx.drawImage(farCanvas, FAR_W - farOff, FAR_Y);
+
+  // light shafts (day only)
+  if (state.L > 0.25) {
+    ctx.fillStyle = `rgba(230,250,255,${(0.10 * state.L).toFixed(3)})`;
+    for (let i = 0; i < 5; i++) {
+      const x = (((i * 61 - camR * 0.25 + state.simTime * 2) % VW) + VW) % VW;
+      ctx.fillRect(Math.round(x), 0, 2, 160);
+    }
+  }
+
+  // sand and gravel floor
+  ctx.drawImage(floorCanvas, camR, 0, VW, FLOOR_H, 0, FLOOR_OUT_Y, VW, FLOOR_H);
+
+  // rocks and caves
+  for (const rk of state.T.rocks) {
+    if (rk.x + rk.w < camR || rk.x > camR + VW) continue;
+    drawTL(rk.key, rk.x - camR, rk.y);
+  }
+
+  // plants, algae, detritus
+  const T = state.T;
+  for (let i = 0; i < T.plants.length; i++) {
+    const p = T.plants[i];
+    if (p.x < camR - 14 || p.x > camR + VW + 14) continue;
+    const sway = Math.sin(state.simTime * 0.9 + i * 0.7) > 0 ? 'sway_0' : 'sway_1';
+    drawTL('plant_algae/' + sway, p.x - 11 - camR, Math.round(p.fy) + 2 - 28);
+  }
+  const algFrame = Math.floor(state.simTime * 0.7) % 2 ? 'algae_1' : 'algae_0';
+  for (const a of state.algae) {
+    if (a.x < camR - 10 || a.x > camR + VW + 10) continue;
+    drawTL('plant_algae/' + algFrame, a.x - 7 - camR, a.y - 20);
+  }
+  ctx.fillStyle = 'rgb(120,96,60)';
+  for (const d of state.detritus) {
+    const dx = Math.round(d.x - camR);
+    if (dx < 0 || dx >= VW) continue;
+    ctx.fillRect(dx, Math.round(d.y), 1, 1);
+  }
+
+  // creatures, sorted by depth
+  const vis = [];
+  for (const c of state.creatures) {
+    const sx = c.px + (c.x - c.px) * alpha - camR;
+    if (sx < -22 || sx > VW + 22) continue;
+    vis.push(c);
+  }
+  vis.sort((a, b) => a.y - b.y);
+  for (const c of vis) {
+    const sx = c.px + (c.x - c.px) * alpha - camR;
+    const sy = c.py + (c.y - c.py) * alpha;
+    const sp = SPECIES[c.s];
+    drawAt(sp.row + '/' + creatureFrame(c, sp), sx, sy, c.face < 0);
+  }
+
+  // night tint and motes
+  const dark = (1 - state.L) * 0.55;
+  if (dark > 0.01) {
+    ctx.fillStyle = `rgba(4,8,30,${dark.toFixed(3)})`;
+    ctx.fillRect(0, 0, VW, VH);
+  }
+  ctx.fillStyle = 'rgba(220,245,255,0.45)';
+  for (const m of MOTES) {
+    const x = ((m.bx - camR * m.par) % VW + VW) % VW;
+    const y = ((m.by - state.simTime * m.sp) % VH + VH) % VH;
+    ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+}
+
+function creatureFrame(c, sp) {
+  const ph = c.animPh < 0.5 ? 0 : 1;
+  if (sp.row === 'snail') return c.st === 'rest' ? 'rest' : (ph ? 'crawl_b' : 'crawl_a');
+  if (sp.row === 'shrimp') {
+    if (c.eatT > 0) return 'eat';
+    if (c.restT > 0 || c.st === 'rest') return 'rest';
+    return ph ? 'swim_b' : 'swim_a';
+  }
+  if (c.restT > 0 || c.st === 'rest') return 'rest';
+  if (c.eatT > 0) return 'eat';
+  if (c.turnT > 0) return 'turn';
+  return ph ? 'swim_b' : 'swim_a';
+}
+
+// ---------- layout ----------
+function fit() {
+  const f = Math.min(innerWidth / VW, innerHeight / VH);
+  drawScale = f >= 1 ? Math.floor(f) : f;
+  canvas.style.width = (VW * drawScale) + 'px';
+  canvas.style.height = (VH * drawScale) + 'px';
+}
+addEventListener('resize', fit);
+
+// ---------- camera and input ----------
+let camX = 0, camVX = 0, dragging = false, drag = null, lastTap = null;
+const capEl = document.getElementById('cap');
+let capTimer = 0;
+
+function toLogical(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * VW / r.width, y: (e.clientY - r.top) * VH / r.height };
+}
+function updateCamera(dt) {
+  if (!dragging) camX += camVX * dt;
+  camVX *= Math.pow(0.08, dt);
+  camX = clamp(camX, 0, WORLD_W - VW);
+  if (camX <= 0 || camX >= WORLD_W - VW) camVX = 0;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  const p = toLogical(e), now = performance.now();
+  drag = { id: e.pointerId, sx: p.x, sy: p.y, lx: p.x, lt: now, t0: now, moved: false, vx: 0, hold: null };
+  drag.hold = setTimeout(() => { if (drag && !drag.moved) showCaption(drag.sx, drag.sy); }, 450);
+  camVX = 0;
+  dragging = true;
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const p = toLogical(e), now = performance.now();
+  if (!drag.moved && (Math.abs(p.x - drag.sx) > 3 || Math.abs(p.y - drag.sy) > 3)) {
+    drag.moved = true;
+    clearTimeout(drag.hold);
+  }
+  if (drag.moved) {
+    const dx = p.x - drag.lx;
+    const dtS = Math.max(1, now - drag.lt) / 1000;
+    camX -= dx;
+    drag.vx = -dx / dtS;
+  }
+  drag.lx = p.x; drag.lt = now;
+});
+function endPointer(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  clearTimeout(drag.hold);
+  const now = performance.now();
+  if (drag.moved) {
+    camVX = clamp(drag.vx * 0.6, -600, 600);
+  } else if (now - drag.t0 < 350) {
+    const wx = camX + drag.sx;
+    if (lastTap && now - lastTap.t < 320 && Math.abs(lastTap.x - wx) < 20) dropFood(wx);
+    else disturb(wx, drag.sy);
+    lastTap = { t: now, x: wx };
+  }
+  drag = null;
+  dragging = false;
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+function disturb(wx, wy) {
+  for (const c of neighbors({ x: wx, y: wy, s: -1 }, 26, null)) {
+    const dx = c.x - wx, dy = c.y - wy, d = Math.hypot(dx, dy) || 1;
+    c.vx += dx / d * 30;
+    c.vy += dy / d * 18;
+  }
+}
+function dropFood(wx) {
+  const now = Date.now();
+  state.flakeTimes = state.flakeTimes.filter(t => now - t < 30000);
+  if (state.flakeTimes.length >= 3) return;
+  state.flakeTimes.push(now);
+  state.detritus.push({ x: wx, y: 12, v: 1.5, settled: false, t: 0 });
+}
+
+const STATE_NAMES = {
+  wander: 'exploring', school: 'schooling', eat: 'feeding', rest: 'resting',
+  hide: 'sheltering', flee: 'escaping', hunt: 'hunting', seek: 'heading to rest',
+};
+function showCaption(sx, sy) {
+  const wx = camX + sx;
+  let best = null, bd = 12;
+  for (const c of state.creatures) {
+    const d = Math.hypot(c.x - wx, c.y - sy);
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (!best) return;
+  const sp = SPECIES[best.s];
+  capEl.textContent = `${sp.name} · ${Math.round(best.age)}s · energy ${Math.round(Math.max(0, best.e) * 100)}% · ${STATE_NAMES[best.st] || 'swimming'}`;
+  capEl.classList.add('on');
+  clearTimeout(capTimer);
+  capTimer = setTimeout(() => capEl.classList.remove('on'), 3000);
+}
+
+// ---------- persistence (IndexedDB, local only) ----------
+let db = null, saving = false;
+function openDB() {
+  return new Promise((res, rej) => {
+    if (!self.indexedDB) return rej(new Error('no indexedDB'));
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function idbGet(key) {
+  return new Promise((res, rej) => {
+    const q = db.transaction(STORE, 'readonly').objectStore(STORE).get(key);
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+}
+// Previous 'current' moves to 'backup' in the same transaction, so a crash never leaves no valid copy.
+function idbWrite(obj) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const s = tx.objectStore(STORE);
+    const g = s.get('current');
+    g.onsuccess = () => { if (g.result) s.put(g.result, 'backup'); s.put(obj, 'current'); };
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error);
+  });
+}
+function idbClear() {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function saveNow() {
+  if (!db || !state || saving) return;
+  saving = true;
+  try { await idbWrite(snapshot()); } catch (e) { /* best effort; next save retries */ }
+  saving = false;
+}
+
+// ---------- reset with two separate confirmations ----------
+const m1 = document.getElementById('m1'), m2 = document.getElementById('m2');
+document.getElementById('reset').addEventListener('click', () => m1.classList.add('on'));
+document.querySelectorAll('[data-cancel]').forEach(b => b.addEventListener('click', () => {
+  m1.classList.remove('on'); m2.classList.remove('on');
+}));
+document.getElementById('m1ok').addEventListener('click', () => {
+  m1.classList.remove('on'); m2.classList.add('on');
+});
+document.getElementById('m2ok').addEventListener('click', async () => {
+  m2.classList.remove('on');
+  if (db) { try { await idbClear(); } catch (e) {} }
+  newWorld((Math.random() * 0x7fffffff) | 0);
+  buildStatics(state.T);
+  camX = 0; camVX = 0;
+  await saveNow();
+});
+
+// ---------- main loop ----------
+let last = performance.now(), wallLast = Date.now(), acc = 0;
+function frame(now) {
+  const frameDt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+
+  // large wall-clock gaps (phone sleep, throttled tab) are caught up offline
+  const wallNow = Date.now();
+  const gap = (wallNow - wallLast) / 1000;
+  wallLast = wallNow;
+  if (gap > 2) {
+    advanceOffline(gap);
+  } else {
+    acc += frameDt;
+    while (acc >= SIM_DT) { simTick(SIM_DT); acc -= SIM_DT; }
+  }
+
+  updateCamera(frameDt);
+  render(acc / SIM_DT);
+  requestAnimationFrame(frame);
+}
+
+// ---------- boot ----------
+function validSnapshotOrNull(o) { return validSnapshot(o) ? o : null; }
+
+async function boot() {
+  fit();
+  await new Promise(res => { if (sheetImg.complete) res(); else sheetImg.onload = res; });
+  const catchEl = document.getElementById('catch');
+  let saved = null;
+  try {
+    db = await openDB();
+    saved = validSnapshotOrNull(await idbGet('current'));
+    if (!saved) saved = validSnapshotOrNull(await idbGet('backup'));
+  } catch (e) { db = null; }
+
+  if (saved) {
+    const elapsed = (Date.now() - saved.savedAt) / 1000;   // negative (clock moved back) is treated as zero
+    restoreWorld(saved);
+    buildStatics(state.T);
+    if (elapsed > 2) {
+      catchEl.classList.add('on');
+      await new Promise(r => requestAnimationFrame(() => r()));
+      advanceOffline(Math.min(elapsed, MAX_ELAPSED));
+      catchEl.classList.remove('on');
+    }
+  } else {
+    newWorld((Math.random() * 0x7fffffff) | 0);
+    buildStatics(state.T);
+  }
+  wallLast = Date.now();
+  last = performance.now();
+  await saveNow();
+  setInterval(saveNow, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+  addEventListener('pagehide', saveNow);
+  requestAnimationFrame(frame);
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
