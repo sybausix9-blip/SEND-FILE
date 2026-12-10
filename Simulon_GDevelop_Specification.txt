@@ -1,0 +1,824 @@
+SIMULÓN — GDEVELOP DEVELOPMENT SPECIFICATION Zona Apps Target:
+Android-first 2D physics sandbox Engine: GDevelop Purpose: Give
+GDevelop’s AI Agent and project editor a coherent implementation plan.
+
+IMPORTANT: This is a specification for a REAL GDevelop project, not a
+request to generate a standalone HTML file. Build inside the active
+GDevelop project using scenes, objects, behaviors, events, variables,
+layers, and supported extensions. Do not create a fake browser mockup
+inside a single HTML text object. Do not try to recreate GDevelop’s
+editor. The finished game must run as a GDevelop game and be exportable
+using GDevelop’s normal export workflow.
+
+============================================================ 1. PROJECT
+RULES AND DEVELOPMENT METHOD
+============================================================
+
+Project name: Simulón. Game language: Spanish only. Every visible menu,
+button, category, property, tooltip, warning, tutorial, setting, and
+help text must be Spanish. Do not add an English UI or language
+selector. Primary platform: Android phones and tablets. Layout:
+Landscape game layout. Use GDevelop’s normal responsive game resolution
+and scaling. Do not rotate the game or controls 90 degrees to imitate
+landscape, and do not tell the player to rotate their phone. Genre:
+Open-ended single-player 2D side-view physics sandbox. No multiplayer,
+online sessions, accounts, servers, NPCs, public sharing, external
+creation exchange, or online save system. No blood, gore, or graphic
+injury effects. No gas simulation. No minimap. No steering system or
+steering controls. No complete prebuilt vehicles; vehicles are assembled
+from individual parts. The floor is flat and permanent.
+
+Development method: - Work in the existing GDevelop project. Preserve
+existing working content unless a change is explicitly required. - Build
+incrementally in the same project. Do not replace a working project with
+a new empty project. - Use native GDevelop scenes, objects, behaviors,
+events, variables, layers, and supported extensions wherever possible. -
+Use the built-in 2D physics behavior for physical bodies and supported
+joints/constraints. Do not create a second competing physics simulation
+for objects already controlled by the engine. - Use custom JavaScript
+only where GDevelop events or available behaviors cannot reasonably
+implement a required feature. Keep JavaScript organized and compatible
+with GDevelop’s runtime. - Do not invent unavailable GDevelop APIs,
+event actions, object behaviors, or extension capabilities. If an
+advanced feature is not supported directly, implement the closest
+genuine integrated version and clearly identify the limitation. - Keep
+the project playable after each major development stage. - Do not add
+decorative controls for features that have no working implementation. -
+Do not remove or simplify previously working systems to make a new
+feature easier. - Keep a concise internal implementation checklist and
+mark a feature complete only after its behavior and UI are connected. -
+Prioritize a stable integrated game over a huge catalog of nonfunctional
+objects. - Use reusable object groups, behaviors, external events,
+functions, and scene/global variables where appropriate. - Avoid
+creating unnecessary scenes for every panel. Prefer a small number of
+coherent scenes and reusable interface components. - Do not create a ZIP
+as the only deliverable. Keep the native GDevelop project editable and
+use GDevelop’s normal HTML5 export when a playable web build is needed.
+
+============================================================ 2. CORE
+GAME VISION ============================================================
+
+Simulón is a polished 2D physics workshop focused on free
+experimentation. Players place objects, stack materials, build
+mechanisms, connect electricity, use fluids, assemble vehicles, create
+logic systems, and observe physical interactions.
+
+It is not a level campaign, not primarily a mechanical-building game,
+not a racing game, and not a programming game. Logic components are
+configured visually without requiring code.
+
+Core principles: - The workshop is the main focus. - Physics and systems
+must interact consistently. - Every visible control must have a real
+action. - Every catalog item must have a real behavior. - Displayed
+properties must affect the actual object. - The interface must remain
+compact and fully usable on touch screens. - The player can experiment
+without mandatory objectives. - No feature should be represented by a
+decorative placeholder. - Avoid promising unlimited physics or fluid
+performance.
+
+============================================================ 3. VISUAL
+STYLE ============================================================
+
+Use a restrained industrial workshop/laboratory aesthetic.
+
+Interface: - Dark graphite/charcoal panels. - Restrained blue accent for
+active states. - Clear consistent icons. - Readable typography on phone
+screens. - Subtle borders and shadows. - Smooth but restrained drawer
+transitions. - Compact controls. - Avoid childish/cartoon styling,
+excessive gradients, clutter, and oversized panels.
+
+World: - Polished 2D side-view art. - Recognizable proportions and
+material appearances. - Clear silhouettes and consistent lighting. -
+Subtle grid that adapts to zoom. - Objects are the visual focus;
+background remains quiet. - Use deliberate art for final objects. Simple
+collision shapes may be used internally, but do not leave the entire
+game looking like unstyled debug rectangles.
+
+Effects must respond to actual events: dust, sparks, glass fragments,
+splashes, generator smoke, impact particles, and selection/connection
+highlights. Bound particle counts and avoid obscuring the experiment.
+
+============================================================ 4. CRITICAL
+UI LAYOUT AND VISIBILITY REQUIREMENTS
+============================================================
+
+This section is mandatory and has priority over decorative layout
+choices.
+
+A recurring failure to avoid is category buttons being partly hidden
+behind the upper header or lower footer of a panel. Do not reproduce
+that problem anywhere in Simulón.
+
+Global UI rules: - No button, category, tab, list item, slider, field,
+or important label may be clipped, covered, or placed outside its usable
+panel area. - No UI elements may overlap one another unless the overlap
+is an intentional, usable overlay such as a modal dialog. - Panel
+headers and footers must occupy their own layout space. Scrollable
+content must begin below the header and end above the footer. - Do not
+position category buttons underneath a header or footer. - Do not rely
+on guessed fixed pixel coordinates for every screen size. - Use
+responsive anchors, containers, layouts, and calculated available
+space. - Respect the visible viewport and safe margins on phones and
+tablets. - All controls must remain reachable on short and narrow
+screens. - If content does not fit, make the relevant content region
+scroll independently. Do not shrink buttons until they become difficult
+to tap. - The first and last entries in every scrollable list must be
+fully reachable. - Scrollbars or other scroll affordances must not cover
+text or controls. - Ensure drawers fit within the viewport and can be
+closed. - Modal dialogs must fit the screen and keep their primary
+actions visible. - The UI must remain fixed to the screen while the
+world camera moves. - Touching the UI must never select or move an
+object behind it. - Use a deliberate layer/order system so panels,
+drawers, popups, tooltips, and world objects stack correctly. - Keep
+touch targets comfortably large and consistently spaced. - Do not allow
+the top bar, bottom controls, side drawers, or category navigation to
+cover one another.
+
+Required panel structure: - Each drawer has a dedicated header region. -
+Each drawer has a dedicated content region. - Each drawer has a
+dedicated footer region only when needed. - The content region has a
+height derived from the remaining available panel height. - Only the
+content region scrolls. Header and footer remain fixed. - Add enough top
+and bottom padding inside scrollable content so the first and last items
+are not hidden by clipping or scroll boundaries. - If a category list is
+taller than its available region, that category list scrolls
+independently from the object grid. - If the object grid is taller than
+its available region, the object grid scrolls independently. - Do not
+put a scrollable list behind another UI region.
+
+Responsive UI inspection: Create and inspect the interface at several
+aspect ratios, including a short landscape phone, a wider phone, and a
+tablet-like landscape screen. Check every major screen and drawer, not
+just the main workshop. Check: 1. Main menu. 2. Object catalog with
+every category. 3. Tool drawer. 4. Object properties drawer. 5.
+Save/load library. 6. Blueprint library. 7. Settings. 8. Tutorial
+overlays. 9. Confirmation dialogs. 10. Driving controls. 11.
+Analysis/measurement controls. For each screen, confirm all buttons and
+category names are fully visible, not clipped, not covered, and
+reachable by touch. If a list is long, scroll it to the very top and
+very bottom and confirm the first and last entries can be selected. Do
+not claim this has been verified if no actual preview/device inspection
+was performed. If preview tools are available, use them. Otherwise
+inspect layout bounds and responsive anchors in the project and avoid
+claiming device testing.
+
+Landscape interface arrangement: - Top bar: main menu, workshop name,
+save status, settings. - Left side: current-tool button and
+object-spawning button. - Bottom: play, pause, restart; less-used
+simulation controls live in a drawer. - Right side: contextual
+properties drawer when an object is selected. - Center: workshop uses
+most of the screen. Drawers slide over the workshop rather than
+permanently consuming large amounts of space. Never let panels cover
+most of the game.
+
+============================================================ 5. WORLD,
+FLOOR, CAMERA
+============================================================
+
+World is a large horizontal side-view build area.
+
+Floor: - Flat, permanent, continuous, with reliable collision. - Extends
+far beyond the visible camera area. - Cannot be raised, lowered,
+reshaped, removed, or destroyed. - Visual appearance may be changed
+(concrete, metal, grid) without unexpectedly changing collision
+behavior. - Objects cannot fall through it.
+
+World: - Substantial horizontal build space. - Generous vertical space
+above the floor. - No restrictive visible boundaries. - Camera pans
+horizontally and vertically. - UI remains fixed while world moves.
+
+Camera: - Pan by dragging empty workspace when navigation mode is
+active. - Pinch to zoom. - Optional two-finger pan. - Reset view, focus
+selected object, frame all objects. - Sensible zoom limits. - Grid
+detail adapts to zoom. - Optional grid snapping. - Avoid accidental
+object movement during camera gestures.
+
+============================================================ 6. MAIN
+MENU AND STARTING EXPERIENCE
+============================================================
+
+Spanish main menu: - Continuar taller. - Nuevo taller. - Cargar
+taller. - Ajustes. - Créditos.
+
+New workshop opens into a spacious clean industrial workspace: - Flat
+permanent floor. - Subtle grid. - Neutral lighting. - Empty or nearly
+empty build area. - No prebuilt machines or vehicles cluttering the
+world. - Starter objects available in the catalog. - No mandatory
+objective.
+
+Optional tutorial, skippable and replayable: 1. Spawn an object. 2.
+Select and move it. 3. Connect two components. 4. Play and pause
+simulation. 5. Open inspector. 6. Save workshop. Tutorial must use real
+controls and objects, must not trap the player, and must be restartable
+from help/settings.
+
+============================================================ 7. TOOL
+SYSTEM ============================================================
+
+Current-tool button displays active tool icon and Spanish name. Tapping
+opens a sliding tool drawer. Selecting a tool closes the drawer and
+activates it.
+
+Tools: - Crear/colocar. - Seleccionar y manipular. - Mover/girar. -
+Conectar. - Cablear. - Duplicar. - Borrar. - Inspeccionar. -
+Pintar/personalizar. - Analizar.
+
+Each tool must have a real behavior. Provide clear exit from placement
+and connection modes. Tool modes must not conflict with camera
+navigation. No invisible lingering modes.
+
+============================================================ 8. OBJECT
+CATALOG AND PLACEMENT
+============================================================
+
+Separate object catalog drawer with: - Category navigation. - Scrollable
+object grid. - Search in Spanish. - Recently used. - Favorites. - Object
+previews and short descriptions.
+
+Categories: - Personas y cuerpos físicos. - Materiales y estructuras. -
+Componentes mecánicos. - Objetos cotidianos. - Componentes eléctricos. -
+Generadores y energía. - Líquidos y recipientes. - Sensores y lógica. -
+Piezas para vehículos.
+
+Placement: - Tap an item to select, then tap/drag into world. - Rotation
+before placement. - Repeated placement. - Quantity/spacing controls
+where practical. - Selected item stays active until placement mode is
+exited. - Can place on floor or on other objects. - While paused,
+objects remain exactly where placed. - While running, new objects
+immediately participate in physics. - Avoid accidental overlap in
+ordinary placement but permit deliberate overlap. - Show placement
+preview and collision feedback. - No decorative-only catalog entries.
+
+============================================================ 9. PHYSICS
+AND SIMULATION
+============================================================
+
+Use GDevelop’s native 2D physics behavior as the primary rigid-body
+engine. Use supported physics joints/constraints and extensions where
+available. Do not implement a second competing physics engine for the
+same bodies.
+
+Physics: - Gravity points permanently downward; player adjusts strength
+including zero. - Gravity direction cannot be changed. - Objects have
+mass, density, friction, elasticity/bounciness, durability, and
+collision behavior where supported. - Collisions transfer forces and
+momentum. - Objects fall, roll, slide, bounce, push, pull, and stack. -
+Materials and mass produce meaningful differences. - Mechanical
+connections transfer forces and motion. - Use stable timestep/settings
+available in GDevelop. - Avoid tunneling, unstable constraints, energy
+explosions, and uncontrolled overlap.
+
+Controls: - Play. - Pause. - Restart current experiment. - Single-frame
+advance if feasible through the chosen engine architecture. - Slow
+motion. - Adjustable simulation speed. - Gravity strength. - Wind
+strength/direction. - Environment/time controls. - Clear all with
+confirmation.
+
+Strict pause behavior: When paused, no simulated system advances: rigid
+bodies, ragdolls, fluid particles, motors, generators, timers,
+electrical consumption, or weather-driven forces. UI remains usable.
+Player can spawn, move, rotate, connect, wire, inspect, paint,
+configure, save, and delete. Objects never fall while paused. If
+GDevelop’s built-in physics pause behavior does not freeze every custom
+subsystem automatically, implement a single central simulation-running
+state and gate all custom updates through it. Do not pause rendering or
+UI.
+
+Restart must not delete saved workshops. Distinguish restarting the
+experiment from creating a new workshop.
+
+============================================================ 10.
+MATERIALS AND DESTRUCTION
+============================================================
+
+Materials with distinct physical behavior: - Madera: relatively light,
+rigid, breakable. - Metal: heavier, strong, conductive, can bend/fail
+under high stress. - Vidrio: brittle, shatters under appropriate
+impacts. - Concreto: heavy and resistant. - Caucho: flexible, elastic,
+absorbs impacts. - Tela: flexible, responds to tension, may tear if
+feasible. - Plástico: lightweight, moderately durable.
+
+Properties include density/mass, friction, elasticity, durability,
+conductivity, and thermal response where supported.
+
+Damage must depend on actual forces/stress and material durability.
+Different materials fail differently. Bound debris creation. Broken
+joints/connections must be safely removed. No blood or gore.
+
+Appearance is separate from physical material. Painting metal brown does
+not turn it into wood.
+
+============================================================ 11.
+RAGDOLLS ============================================================
+
+Implement articulated physical ragdolls with: - Head. - Torso. -
+Upper/lower arms. - Hands. - Upper/lower legs. - Feet. - Physical joints
+and stable joint limits.
+
+Behavior: - Gravity, collisions, impacts, pushing and pulling. - Grab
+and drag individual body parts. - Attach ragdoll/body parts to objects
+where supported. - Freeze/unfreeze individual parts. - Inspect body-part
+properties. - Multiple ragdolls physically interact. - Different
+appearances/clothing can share the same physics. - Save pose and
+physical state.
+
+Skeletal visualization modes: - Normal. - Solo esqueleto. - Combinado.
+Skeleton includes skull, spine, rib cage, pelvis, arms, hands, legs,
+feet, and follows actual body movement. No graphic injuries, blood, or
+gore.
+
+Use GDevelop physics joints where feasible. Do not fake articulation
+with a single sprite that merely rotates.
+
+============================================================ 12.
+MECHANICAL CONSTRUCTION
+============================================================
+
+Functional components: - Hinges. - Springs. - Pistons. - Motors. -
+Gears. - Wheels. - Ropes. - Chains. - Bearings. - Sliders. - Axles and
+mounting parts.
+
+Connection tool: - Tap actual attachment point on first object, then
+compatible point on second. - Show attachment points clearly. -
+Connections preserve relative positions and enforce correct
+constraints. - Connections transfer forces/motion. - Configurable
+strength/limits; break when limits exceeded. - Select, inspect, modify,
+delete connections.
+
+Components expose relevant settings: strength, speed, direction, length,
+power, torque/force and activation state.
+
+Gears transfer rotation when meshed. Springs compress/extend. Pistons
+extend/retract. Motors provide torque/motion. Hinges and sliders
+constrain motion. Ropes/chains transmit tension rather than acting as
+rigid bars.
+
+Use native GDevelop physics joints and supported extensions when
+possible. If a component requires custom logic, integrate it with the
+same simulation state and do not let it fight the physics engine.
+
+Mechanical connections are distinct from electrical and signal wires.
+
+============================================================ 13.
+ELECTRICITY AND POWER
+============================================================
+
+Components: - Batteries. - Wires. - Switches. - Push buttons. -
+Sensors. - Lamps. - Electric motors. - Fuses. - Compatible terminals.
+
+Behavior: - Wires connect to actual terminals. - Power and signal paths
+are visually distinct. - Independent circuits. - Batteries have capacity
+and deplete while supplying energy. - Switches/buttons control
+circuits. - Lamps illuminate when powered. - Electric motors convert
+electrical energy into mechanical motion. - Fuses interrupt circuits
+under overload. - Short circuits/overloads have meaningful behavior and
+visible feedback. - Multiple circuits coexist independently.
+
+Integration: Battery powers motor; motor drives gears, wheels, pistons,
+or compatible mechanisms. Generators supply/recharge circuits. Energy
+flow and consumption are coherent. Do not merely draw glowing wires.
+Power must reach compatible devices.
+
+============================================================ 14.
+GENERATORS ============================================================
+
+Distinct types:
+
+Fuel generator: - Fuel reservoir. - Consumes fuel while running. -
+Produces defined output. - Stops when empty. - Inspect/refuel with
+compatible fuel handling.
+
+Wind turbine: - Output depends on wind strength. - Rotates
+functionally. - Connects to circuits.
+
+Solar panel: - Output depends on sunlight and efficiency. - Responds to
+day/night. - Inspectable and connectable.
+
+Hand generator: - Produces power from manual/mechanical input. - Output
+responds to input rate/force.
+
+Water turbine: - Produces power from moving fluid. - Interacts with
+fluid system. - Output responds to flow.
+
+Each has distinct appearance, behavior, output/capacity, status,
+readings and terminals. Do not make them interchangeable reskins.
+
+============================================================ 15. FLUIDS
+============================================================
+
+Particle-based fluid simulation, not an animated texture.
+
+Fluids: - Agua. - Aceite. - Combustible virtual. - Refrigerante.
+
+Behavior: - Particles move and interact. - Flow around obstacles. -
+Visually coherent liquid mass. - Splash and settle. - Containers
+fill/overflow. - Spill when tilted, opened, or damaged. -
+Density/viscosity differ. - Buoyancy and sinking. - Temperature effects
+where supported. - Defined mixing rules. - Quantity preserved within
+reasonable numerical tolerance. - Interact with world geometry.
+
+Components/tools: - Spawner de líquidos. - Recipientes. - Tuberías. -
+Bombas. - Válvulas. - Herramienta de drenaje. - Inspector de fluidos.
+
+Pipes carry fluid. Pumps move fluid and require power/mechanical input.
+Valves regulate/stop flow. Containers store fluid and respond to
+orientation/damage. Inspector shows type, quantity, temperature where
+supported.
+
+Use an optimized particle solver or supported extension suitable for
+browser/mobile. Set conservative limits, small/medium default
+quantities, quality settings and a maximum particle count. Do not
+promise thousands of particles or desktop-grade simulation on every
+phone. Degrade gracefully under load. Save fluid state sufficiently to
+restore experiments.
+
+If a full interacting fluid solver cannot be implemented reliably with
+GDevelop’s available capabilities, build a smaller genuine
+particle-fluid system and label its limitations honestly. Do not
+substitute a looping texture.
+
+============================================================ 16. SENSORS
+AND LOGIC ============================================================
+
+Visual, no-code components: - Sensor de presión. - Sensor de
+distancia. - Temporizador. - Interruptor. - Puerta AND. - Puerta OR. -
+Puerta NOT. - Relé de señal.
+
+Signal wires are separate from power wires. Sensors detect actual
+conditions. Gates process inputs. Outputs control compatible devices.
+Timers freeze when paused. Show signal states. Support multiple
+independent logic networks.
+
+Examples: - Pressure sensor activates motor when object presses
+platform. - Timer turns device off after configured duration. - AND gate
+activates output only when both inputs are active.
+
+============================================================ 17.
+VEHICLES AND DRIVER SEAT
+============================================================
+
+Players build vehicles from parts. Do not add complete prebuilt
+vehicles.
+
+Parts: - Engines. - Wheels. - Motors. - Suspension. - Axles. -
+Structural pieces. - Driver Seat.
+
+Driver Seat: - Physical component placed on player-built structure. -
+Connects to compatible engine/motor, wheels and propulsion parts. -
+Selecting seat and entering driving mode opens controls. - Controls
+affect only connected vehicle components. - Provide clear exit from
+driving mode.
+
+Driving controls: - Acceleration. - Reverse. - NO steering wheel,
+steering axle, steering system, or steering controls. - Reversing
+changes direction of travel. - Acceleration and reverse are sufficient
+to choose direction in this side-view 2D game.
+
+============================================================ 18.
+INSPECTOR AND CUSTOMIZATION
+============================================================
+
+Selecting an object opens contextual properties drawer.
+
+General properties where relevant: - Name. - Mass. - Density. -
+Friction. - Bounciness. - Durability. - Position. - Rotation. -
+Collision behavior. - Visibility. - Lock/unlock. - Freeze/unfreeze.
+
+Specialized properties: - Motor speed, torque, direction, power. -
+Generator output, fuel, operating state. - Solar efficiency/sunlight
+response. - Ragdoll body-part settings. - Fluid type, amount,
+temperature. - Sensor thresholds and logic settings. - Connection/limit
+settings.
+
+Actions: - Rename. - Duplicate. - Delete. - Copy properties. - Reset
+individual object. - Freeze/unfreeze. - Expand/collapse sections.
+
+Displayed properties must affect the actual object.
+
+============================================================ 19. PAINT
+AND APPEARANCE
+============================================================
+
+Paint tool: - Color palette and custom picker. - Matte, glossy, metallic
+finishes where supported. - Supported textures. - Separate ragdoll
+body-part coloring. - Copy appearance. - Labels/names.
+
+Appearance must not alter physical material or physics properties.
+
+============================================================ 20.
+MULTI-OBJECT EDITING
+============================================================
+
+Support: - Multi-selection and selection box. - Group/ungroup. -
+Move/rotate groups. - Duplicate groups. - Internal copy/paste. -
+Alignment. - Grid snapping. - Lock/unlock.
+
+Grouping preserves each object’s individual physics body, properties and
+connections. A group is an editing convenience, not one merged rigid
+body. Group movement while paused preserves relative arrangement and
+connections.
+
+============================================================ 21. WEATHER
+AND ENVIRONMENT
+============================================================
+
+Optional conditions: - Despejado. - Nublado. - Lluvia. - Viento. -
+Tormenta. - Noche.
+
+Settings: - Wind strength/direction. - Sunlight intensity. - Day/night
+time. - Rain intensity. - Temperature where supported.
+
+Physical effects: - Wind pushes lightweight objects and affects
+turbines. - Rain wets compatible surfaces and can reduce friction. -
+Sunlight changes solar output. - Day/night changes solar generation. -
+Temperature affects compatible material/fluid properties only where
+implemented.
+
+Keep effects restrained and optional. No gas simulation.
+
+============================================================ 22. HAZARDS
+============================================================
+
+Hazards emerge from physical/system interactions, not random scripted
+events: - Electricity affects compatible objects/ragdolls. - Extreme
+temperatures change material properties. - Stress weakens/breaks
+materials. - Water interacts with electrical systems according to
+defined conductivity. - Fuel systems can overheat or stop when
+depleted. - Pressure activates sensors or exceeds component/container
+limits.
+
+Show clear Spanish warnings for overload, overheating, pressure limits
+and electrical faults. No graphic injury effects, blood or gore.
+
+============================================================ 23.
+MEASUREMENT AND SCIENTIFIC VISUALIZATION
+============================================================
+
+Optional overlays: - Ruler/distance. - Mass inspector. - Velocity
+vectors. - Force vectors. - Thermal view. - Electrical view. - Pressure
+readings. - Energy readings.
+
+Overlays toggle independently, use actual simulation values, metric
+units and Celsius, remain readable, and are off by default. No static
+decorative readings.
+
+============================================================ 24.
+BLUEPRINTS ============================================================
+
+Internal reusable constructions only. No external files, import/export
+or online sharing.
+
+Player can: - Select group and save as blueprint. - Name it. - View
+preview. - Organize into custom categories. - Spawn into any workshop. -
+Duplicate/edit spawned copy without changing original.
+
+Preserve relative positions, rotations, object properties, mechanical
+connections, electrical wires, signal connections, component settings
+and group structure.
+
+Optional example blueprints only if fully functional: basic motor
+assembly, water pump, simple vehicle. Blueprints stored locally.
+
+============================================================ 25. SAVE
+SYSTEM ============================================================
+
+Local save library: - Multiple named workshops. - Visual previews. -
+Load exactly as saved. - Overwrite, rename, delete with confirmation. -
+Autosave and recovery. - New workshop. - Duplicate saved workshop.
+
+Save all objects, positions, rotations, properties, connections, wires,
+circuits, signal/logic states, ragdoll poses, fluid state, global
+physics settings, weather/environment, groups and relevant construction
+data.
+
+Use GDevelop storage/local storage facilities where suitable. Handle
+storage limits, invalid data, and versioning safely. Do not let one
+failed save corrupt every other save.
+
+No accounts, cloud sync, online sharing, import/export, or networking.
+
+============================================================ 26. AUDIO
+AND EFFECTS ============================================================
+
+Audio responds to actual events: - Material impacts. - Mechanical
+movement. - Generators and motors. - Electrical switches/activity. -
+Weather ambience. - Fluid splashes. - Placement/selection feedback where
+useful.
+
+Include master, effects and ambience volume. Avoid continuous sounds for
+inactive objects. Use local/generated audio; no remote sound dependency.
+Respect browser audio activation restrictions and provide a clear
+first-use interaction if required.
+
+Effects: dust, sparks, glass fragments, splashes, smoke, impact
+particles, selection/connection highlights. Bound counts and provide
+graphics settings.
+
+============================================================ 27. UNDO
+AND REDO ============================================================
+
+Undo/redo editing actions: - Placement/deletion. - Movement/rotation. -
+Connections/disconnections. - Property changes. - Grouping/ungrouping. -
+Construction edits.
+
+Use bounded history. Undo/redo does not rewind physics frame-by-frame.
+Restart experiment restores its appropriate starting state. Provide
+clear controls/history.
+
+============================================================ 28.
+PERFORMANCE AND STABILITY
+============================================================
+
+Android-first performance. Use: - Native engine physics efficiently. -
+Collision filtering and spatial optimization where available. -
+Sleeping/inactive bodies where supported. - Bounded debris/effects. -
+Conservative fluid particle caps. - Efficient rendering. - Optimized
+ragdoll/joint counts. - Avoid unnecessary allocations or background
+updates.
+
+Settings: - Graphics quality. - Effects/particle quality. - Physics
+quality where supported. - Maximum active objects. - Fluid
+quality/particle limit. - Audio volume.
+
+When under load, reduce optional effects or simulation detail
+gracefully. Do not freeze UI, silently delete objects, corrupt saves, or
+destabilize the world.
+
+Handle large object counts within configured limits, broken connections,
+invalid saved data, storage failures, rapid taps, overlapping spawns,
+offscreen objects, browser suspension/resume, resize/orientation
+changes, touch cancellation and pointer loss.
+
+Do not promise unlimited objects or desktop-grade fluids on every
+device.
+
+============================================================ 29. TOUCH
+CONTROLS ============================================================
+
+Android touch is primary.
+
+-   Tap selects/activates.
+-   Drag moves object when manipulation tool is active.
+-   Drag empty workspace pans camera when navigation is active.
+-   Pinch zoom.
+-   Optional two-finger pan.
+-   Long press opens contextual actions.
+-   Double tap focuses object.
+-   Touch handles rotate/adjust components.
+-   Connection mode: tap attachment point, then compatible point.
+-   Wiring mode: tap terminal, then compatible terminal.
+
+UI/world interactions must be separate. Tapping UI never moves objects
+behind it. Prevent gesture conflicts. Show selection/handle/connection
+feedback. Use adjustable touch sensitivity where practical. Desktop
+mouse/keyboard may be secondary.
+
+============================================================ 30. MODES
+============================================================
+
+-   Sandbox: default, unrestricted.
+-   Testing: controlled environment for measuring supported forces,
+    temperature, energy, etc.
+-   Optional challenge experiments such as bridge construction or
+    wind-powered electricity.
+
+All modes share the same physics engine and catalog. Challenges are
+optional, not a mandatory campaign or separate game.
+
+============================================================ 31. PROJECT
+STRUCTURE AND ARCHITECTURE IN GDEVELOP
+============================================================
+
+Organize the project using GDevelop-native structures: - Scenes for main
+menu, workshop, and any genuinely necessary separate screens. - Reusable
+object definitions and object groups. - Behaviors for physics and
+reusable object logic. - External events for shared UI, input,
+simulation controls, and common systems. - Functions for repeated
+logic. - Scene/global variables for state. - Layers for world, effects,
+interface, drawers, dialogs, and overlays. - Stable object identifiers
+for connections and save/load. - Centralized simulation-running state
+controlling all custom systems. - Central object/connection registry
+where required. - Consistent world coordinate handling. - Clear update
+ordering for physics, electricity, logic, fluids, generators, and
+environment.
+
+Keep all systems synchronized. Physics rendering must not control
+simulation time. Save/load must reconstruct objects first, then restore
+their connections and system links. Use stable IDs.
+
+Do not add a competing physics engine on top of GDevelop’s native
+physics behavior for the same objects. Custom subsystems such as fluids
+and circuit state must integrate with the central simulation state.
+
+============================================================ 32.
+REQUIRED SYSTEM INTEGRATION
+============================================================
+
+Required integrated behaviors: - Battery powers electric motor; motor
+drives gear/wheel. - Fuel generator supplies circuit until fuel is
+depleted. - Solar output decreases at night. - Wind turbine responds to
+wind. - Water turbine responds to actual fluid flow. - Pressure sensor
+activates connected mechanism. - Timer switches off connected device
+after configured duration. - Pump moves fluid through pipes/valves. -
+Fluid spills from tilted/damaged container. - Ragdoll responds to
+physical forces. - Material differences affect collision, durability and
+conductivity. - Player-built vehicle responds to connected Driver Seat
+acceleration/reverse only. - Weather affects compatible physical and
+energy systems. - Analysis overlays show actual values.
+
+Do not implement systems as isolated demos. Share state and consistent
+units.
+
+============================================================ 33.
+IMPLEMENTATION ORDER — BUILD IN STAGES, KEEP ONE PROJECT
+============================================================
+
+The AI Agent must not attempt to create every advanced subsystem in one
+enormous uncontrolled operation. Build the same project in coherent
+stages, preserving working features after each stage.
+
+Stage 1 — Playable foundation: - Main menu and workshop. - Landscape
+responsive layout. - Flat permanent floor. - Camera pan/zoom. - Object
+spawning/catalog foundation. - Selection/manipulation. - Native physics
+behavior. - Play/pause/restart/gravity strength. - Save/load basic
+workshop. - Strict UI visibility and scrollable drawer architecture.
+
+Stage 2 — Materials and editing: - Material types and physical
+differences. - Inspector. - Paint tool. - Multi-selection/grouping. -
+Undo/redo. - Destruction where reliable.
+
+Stage 3 — Mechanical construction: - Attachment points. - Hinges,
+springs, motors, pistons, wheels, gears and other supported
+components. - Stable mechanical connections. - Connection inspector.
+
+Stage 4 — Electricity and logic: - Batteries, wires, switches, lamps,
+motors, fuses. - Generators. - Signal wiring, sensors, logic gates and
+timers. - Integration with mechanisms.
+
+Stage 5 — Ragdolls and vehicles: - Articulated ragdolls. - Skeleton
+visualization. - Driver Seat and player-built vehicle controls:
+acceleration and reverse only.
+
+Stage 6 — Fluids and environment: - Particle fluids with conservative
+limits. - Containers, pipes, pumps, valves. - Weather and energy
+integration.
+
+Stage 7 — Advanced tools and polish: - Blueprints. - Scientific
+overlays. - Audio/effects. - Testing/challenge mode. - Tutorial. -
+Performance and responsive UI refinement.
+
+At every stage: - Keep the project opening and playable. - Preserve
+previously working systems. - Do not replace the project with a fresh
+project. - Do not add fake buttons for later stages. - If the AI Agent
+has limited context, work on one stage or subsystem at a time using this
+specification as the source of truth. - After each stage, summarize what
+was actually implemented, what remains, and any real limitations. Never
+claim features are complete merely because their UI exists.
+
+============================================================ 34. FINAL
+ACCEPTANCE CHECKLIST
+============================================================
+
+UI: - No clipped, hidden, overlapped, or unreachable buttons. - Category
+lists scroll independently and first/last items are reachable. -
+Headers/footers never cover scroll content. - All drawers fit viewport
+and close correctly. - All major screens work at short-phone,
+wide-phone, and tablet-like landscape ratios. - Touching UI never
+manipulates world objects behind it.
+
+Gameplay: - Main menu/new workshop work. - Floor collision is reliable
+and floor is flat/permanent. - Camera gestures work without accidental
+object movement. - Catalog and spawning work. - Pause freezes all
+simulation systems. - Running applies gravity/collisions. - Gravity
+strength changes; direction stays downward. - Materials behave
+differently. - Ragdolls articulate and interact. - Mechanical
+connections use attachment points and transfer forces. - Electricity
+reaches compatible devices. - Generators have distinct behaviors. -
+Fluids move/interact within performance limits. - Logic systems work. -
+Driver Seat controls only connected vehicle and has acceleration/reverse
+only. - Inspector changes actual properties. - Paint does not change
+physical material. - Grouping preserves individual physics. - Weather
+has real effects. - Measurements show actual values. - Blueprints
+preserve constructions. - Save/load restores state. - Undo/redo works
+for supported edits. - Audio/effects respond to real events. - No
+visible button is inert. - No fake catalog objects. - No multiplayer,
+NPCs, gas simulation, minimap, steering, import/export, or online
+sharing.
+
+If a feature cannot be implemented with available GDevelop capabilities,
+do not fake it. Implement a smaller real version or defer it, and state
+the limitation clearly in Spanish.
+
+============================================================ 35. EXPORT
+AND HANDOFF ============================================================
+
+Keep the editable native GDevelop project intact. When a playable web
+build is requested, use GDevelop’s HTML5 export workflow. Explain that a
+normal HTML5 export may consist of an export folder with supporting
+files, not necessarily one standalone HTML document. Do not claim that a
+folder-based export is a single-file build.
+
+Do not require the user to manually assemble project files. Do not
+delete or overwrite the editable project when exporting.
+
+END OF SPECIFICATION
