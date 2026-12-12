@@ -1,0 +1,79 @@
+Map Name:My Map
+Map Type:0
+Holo Sign:0.0, 0.0, 0.0*
+Camera Pos:57.89, 22.00, -25.64:355.00, 0.00, 0.00
+Bake AI Navmesh: 
+Chat Cooldown: 0.0
+Max Vehicle Count: 16
+Fuel Consume Rate: 2
+Delete Idle Vehicle: -1
+Vehicle Collision: true
+Health Regeneration: true
+Hide Names: false
+Players On Minimap: true
+Allow Respawn: true
+Voice-Chat: enabled
+Sync Radio: true
+Vote For Role: disabled
+Role-play: disabled
+Approve On Register: false
+Allow Punch: true
+Roles List:<color=yellow>[TAXI]</color>,<color=#C7C>[WORKER]</color>,[BUILDER],<color=green>[DOCTOR]</color>,<color=orange>[MECHANIC]</color>,<color=blue>[POLICE]</color>,<color=#FF00CC>[MODERATOR]</color>,<color=red>[ADMIN]</color>,
+Stair_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.20,1.20,1.20: 
+Stove_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00:color{1.00,1.00,1.00}
+Table_Plastic_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00:color{0.80,0.80,0.80}
+Table_Wooden_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+TV_LED_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Wardrobe_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+WoodenFance_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Wall_Brick_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Road_Barrier_Cone_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Ramp_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Block_Scalable_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00:color{1.00,1.00,1.00}
+Tree_Palm_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Tree_Poplar_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Tree_Spruce_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:0.50,0.50,0.50: 
+Road_NoSidewalk_Mid_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Road_NoSidewalk_Curved90_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Road_NoSidewalk_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Road_Mid_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Road_Curved90_Editor:0.76,3.37,-2.63:0.00,0.00,0.00:1.00,1.00,1.00: 
+Road_3Way_Editor:0.63,3.14,-2.49:0.00,0.00,0.00:1.00,1.00,1.00: 
+Road_Editor:0.63,3.14,-2.49:0.00,0.00,0.00:1.00,1.00,1.00: 
+Road_Guard_Editor:0.63,3.14,-2.49:0.00,0.00,0.00:1.20,1.20,1.20: 
+Road_Barrier_Editor:0.07,2.16,-1.89:0.00,0.00,0.00:1.00,1.00,1.00: 
+FireHydrant_Editor:-0.10,1.86,-1.71:0.00,0.00,0.00:1.00,1.00,1.00: 
+Bridge_Chunk90_Editor:-0.10,1.86,-1.71:0.00,0.00,0.00:1.00,1.00,1.00: 
+Bridge_Chunk20_Editor:-0.10,1.86,-1.71:0.00,0.00,0.00:1.00,1.00,1.00: 
+Bridge_Chunk_Editor:-0.10,1.86,-1.71:0.00,0.00,0.00:1.00,1.00,1.00: 
+Blocker_Editor:-0.19,1.69,-1.61:0.00,0.00,0.00:1.00,1.00,1.00: 
+Billboard_Double_Editor:-1.16,0.00,-0.57:0.00,0.00,0.00:1.00,1.00,1.00: 
+Hospital_Editor:16.76,35.72,-78.59:0.00,0.00,0.00:1.00,1.00,1.00: 
+Garage_Editor:16.49,35.22,-78.35:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building_Shop_Close3_Editor:16.49,35.22,-78.35:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building_Shop_Close2_Editor:16.49,35.22,-78.35:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building_Shop_Close1_Editor:16.49,35.22,-78.35:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building_Shop6_Editor:16.49,35.22,-78.35:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building_Shop5_Editor:15.26,35.22,-76.68:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building_Shop4_Editor:15.10,35.22,-76.47:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building_Shop3_Editor:14.72,35.22,-76.09:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building18_Editor:13.40,35.22,-74.98:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building17_Editor:12.80,35.22,-74.52:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building16_Editor:12.13,35.22,-74.08:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building15_Editor:11.56,35.22,-73.87:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building14_Editor:10.91,35.22,-73.62:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building13_Editor:5.62,32.42,-69.73:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building12_Editor:4.56,32.42,-69.60:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building11_Editor:1.66,32.42,-70.06:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building10_Editor:1.66,35.09,-73.82:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building9_Editor:1.66,36.15,-74.40:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building8_Editor:1.66,36.33,-74.48:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building7_Editor:-25.87,29.13,-64.17:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building6_Editor:29.69,26.46,-34.45:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building5_Editor:67.91,28.30,-78.85:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building4_Editor:28.90,31.96,-129.50:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building3_Editor:-25.51,30.06,-99.77:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building2_Editor:-10.38,28.65,-43.16:0.00,0.00,0.00:1.00,1.00,1.00: 
+Building1_Editor:46.48,26.12,-41.76:0.00,0.00,0.00:1.00,1.00,1.00: 
+Spawn_Point_Editor:0.00,0.10,0.00:0.00,0.00,0.00:1.00,1.00,1.00: 
+
