@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PROJECT NEURON — v0.1 | Foundational Artificial Learning System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace']
+          },
+          colors: {
+            lab: {
+              bg: '#070b12',
+              panel: '#0d1420',
+              card: '#121b2b',
+              border: '#1e2c42',
+              accent: '#0ea5e9',
+              cyan: '#22d3ee',
+              muted: '#7b8fa8'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom laboratory scrollbars and subtle grid backdrop */
+    body {
+      background-color: #070b12;
+      color: #e6edf7;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.05), transparent 35%),
+        linear-gradient(to right, rgba(30, 44, 66, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 44, 66, 0.18) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2c42;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2c4061;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-cyan-200">
+  <!-- Top Laboratory Header -->
+  <header class="sticky top-0 z-30 bg-lab-bg/90 backdrop-blur-md border-b border-lab-border">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Inline SVG Neural Core Emblem -->
+        <div class="w-10 h-10 rounded-xl bg-lab-card border border-sky-500/40 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="5" cy="6" r="2.2" />
+            <circle cx="5" cy="18" r="2.2" />
+            <circle cx="12" cy="12" r="2.6" class="text-sky-400" />
+            <circle cx="19" cy="6" r="2.2" />
+            <circle cx="19" cy="18" r="2.2" />
+            <path stroke-linecap="round" d="M7.1 6.8L9.6 10.4M7.1 17.2L9.6 13.6M14.4 10.6L16.9 7.2M14.4 13.4L16.9 16.8" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold tracking-wider text-slate-100 uppercase truncate">
+              PROJECT NEURON
+            </h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-sky-500/15 text-cyan-300 border border-sky-500/30">
+              v0.1
+            </span>
+            <span id="dbStatusBadge" class="px-2 py-0.5 text-[11px] font-mono rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+              IDB: INITIALIZING
+            </span>
+          </div>
+          <p class="text-xs text-lab-muted truncate">
+            Foundational Artificial Learning Core • Random Init • Reward/Penalty Plasticity
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Telemetry Pills -->
+      <div class="flex items-center gap-2 text-xs font-mono">
+        <div class="px-2.5 py-1.5 rounded-lg bg-lab-panel border border-lab-border flex items-center gap-1.5">
+          <span class="text-lab-muted">EXP</span>
+          <span id="hdrExpCount" class="text-cyan-300 font-semibold tabular-nums">0</span>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-lab-panel border border-lab-border flex items-center gap-1.5">
+          <span class="text-lab-muted">UPDATES</span>
+          <span id="hdrUpdateCount" class="text-sky-300 font-semibold tabular-nums">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary Section Navigation Tabs -->
+    <nav class="max-w-7xl mx-auto px-2 sm:px-6 flex items-center gap-1 overflow-x-auto border-t border-lab-border/60" aria-label="Sections">
+      <button data-tab="overview" class="nav-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors rounded-t-lg text-cyan-300 border-cyan-400 bg-sky-500/10">
+        Brain Overview
+      </button>
+      <button data-tab="experiments" class="nav-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors rounded-t-lg text-lab-muted border-transparent hover:text-slate-200">
+        Experiments
+      </button>
+      <button data-tab="experiences" class="nav-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors rounded-t-lg text-lab-muted border-transparent hover:text-slate-200">
+        Experiences
+      </button>
+      <button data-tab="history" class="nav-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors rounded-t-lg text-lab-muted border-transparent hover:text-slate-200">
+        Learning History
+      </button>
+      <button data-tab="settings" class="nav-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors rounded-t-lg text-lab-muted border-transparent hover:text-slate-200">
+        Settings
+      </button>
+    </nav>
+  </header>
+
+  <!-- Inline Notification / Status Banner (No alert/confirm dialogs) -->
+  <div id="toastContainer" class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 empty:hidden"></div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 1: BRAIN OVERVIEW                                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <!-- Epistemic Provenance Notice -->
+      <div class="rounded-2xl bg-lab-panel border border-sky-500/25 p-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-cyan-400 font-semibold">Epistemic Separation:</span>
+            <span class="ml-1">
+              <strong>Architecture</strong> = 8-dim structured context → 6-unit tanh hidden layer → 4-action linear/logits head (32 + 24 + 4 = 80 trainable scalars).
+              <strong>Random Init</strong> = Xavier/uniform weights seeded at creation with zero prior truth.
+              <strong>Learned Knowledge</strong> = weight &amp; bias deltas caused strictly by observed feedback events.
+            </span>
+          </div>
+          <span id="initSeedBadge" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-lab-card border border-lab-border text-sky-300 shrink-0 self-start md:self-auto">
+            SEED: --
+          </span>
+        </div>
+      </div>
+
+      <!-- KPI Metric Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="rounded-2xl bg-lab-panel border border-lab-border p-4">
+          <div class="text-xs font-mono text-lab-muted uppercase">Total Experiences</div>
+          <div id="kpiTotalExp" class="mt-1 text-2xl sm:text-3xl font-bold font-mono text-slate-100 tabular-nums">0</div>
+          <div class="mt-1 text-xs text-lab-muted">Recorded input → action trials</div>
+        </div>
+
+        <div class="rounded-2xl bg-lab-panel border border-lab-border p-4">
+          <div class="text-xs font-mono text-lab-muted uppercase">Positive Rewards</div>
+          <div id="kpiRewards" class="mt-1 text-2xl sm:text-3xl font-bold font-mono text-cyan-400 tabular-nums">0</div>
+          <div class="mt-1 text-xs text-lab-muted">Reinforcement updates applied</div>
+        </div>
+
+        <div class="rounded-2xl bg-lab-panel border border-lab-border p-4">
+          <div class="text-xs font-mono text-lab-muted uppercase">Penalties</div>
+          <div id="kpiPenalties" class="mt-1 text-2xl sm:text-3xl font-bold font-mono text-amber-400 tabular-nums">0</div>
+          <div class="mt-1 text-xs text-lab-muted">Counter-reinforcement updates</div>
+        </div>
+
+        <div class="rounded-2xl bg-lab-panel border border-lab-border p-4">
+          <div class="text-xs font-mono text-lab-muted uppercase">Measured Weight Drift</div>
+          <div id="kpiDrift" class="mt-1 text-2xl sm:text-3xl font-bold font-mono text-sky-400 tabular-nums">0.0000</div>
+          <div id="kpiDriftSub" class="mt-1 text-xs text-lab-muted">L2 delta from initial random weights</div>
+        </div>
+      </div>
+
+      <!-- Interactive Decision & Feedback Trial Workbench + Network Topology Canvas -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Active Trial & Feedback Control -->
+        <div class="lg:col-span-6 rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-lab-border pb-3">
+            <div>
+              <h2 class="text-base font-semibold text-slate-100">Active Trial &amp; Feedback Loop</h2>
+              <p class="text-xs text-lab-muted">Select structured context, inspect network forward pass, and apply reward or penalty.</p>
+            </div>
+            <button id="btnRandomScenario" type="button" class="px-3 py-2 text-xs font-mono rounded-xl bg-lab-card hover:bg-slate-800 text-cyan-300 border border-lab-border transition cursor-pointer">
+              Random Context
+            </button>
+          </div>
+
+          <!-- Context Selector & Task Mode -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="contextPresetSelect" class="block text-xs font-mono text-lab-muted mb-1.5">Structured Input Context</label>
+              <select id="contextPresetSelect" class="w-full rounded-xl bg-lab-card border border-lab-border px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400">
+              </select>
+            </div>
+            <div>
+              <label for="feedbackModeSelect" class="block text-xs font-mono text-lab-muted mb-1.5">Feedback Semantics</label>
+              <select id="feedbackModeSelect" class="w-full rounded-xl bg-lab-card border border-lab-border px-3 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-cyan-400">
+                <option value="task_preference">Task Preference / Policy Feedback</option>
+                <option value="factual_check">Factual Rule Check (Environment Oracle)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Feature Vector Readout -->
+          <div>
+            <div class="flex items-center justify-between text-xs font-mono text-lab-muted mb-1.5">
+              <span>8D Input Feature Vector x ∈ [-1, 1]⁸</span>
+              <span id="contextRuleHint" class="text-sky-300/90">Oracle rule hidden until feedback</span>
+            </div>
+            <div id="featureVectorGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
+          </div>
+
+          <!-- Action Buttons (4 Available Decisions) -->
+          <div>
+            <div class="text-xs font-mono text-lab-muted mb-2">
+              Available Decisions (Tap a decision to run forward pass, or let network choose)
+            </div>
+            <div class="flex flex-wrap gap-2 mb-3">
+              <button id="btnNetworkDecide" type="button" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+                Run Network Prediction
+              </button>
+              <button id="btnEvaluateOracle" type="button" class="px-3.5 py-2.5 rounded-xl bg-lab-card hover:bg-slate-800 text-slate-200 text-xs sm:text-sm font-medium border border-lab-border transition cursor-pointer">
+                Check Factual Rule
+              </button>
+            </div>
+            <div id="actionCandidatesGrid" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- Current Candidate Prediction & Explicit Reward / Penalty Controls -->
+          <div class="rounded-xl bg-lab-card border border-lab-border p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-mono uppercase text-lab-muted">Selected Decision &amp; Probability</div>
+                <div id="selectedDecisionLabel" class="text-sm font-semibold text-cyan-300 font-mono mt-0.5">
+                  None selected — run prediction or pick action
+                </div>
+              </div>
+              <div class="text-right font-mono">
+                <div class="text-[11px] uppercase text-lab-muted">Logit / Confidence</div>
+                <div id="selectedDecisionConf" class="text-sm font-bold text-slate-100 tabular-nums">--</div>
+              </div>
+            </div>
+
+            <div id="factualVerificationBox" class="hidden rounded-lg px-3 py-2 text-xs font-mono border"></div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button id="btnRewardDecision" type="button" disabled class="py-2.5 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 disabled:opacity-40 disabled:pointer-events-none text-cyan-200 border border-cyan-400/40 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                + Reward Decision
+              </button>
+              <button id="btnPenalizeDecision" type="button" disabled class="py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-40 disabled:pointer-events-none text-amber-200 border border-amber-400/40 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                − Penalize Decision
+              </button>
+            </div>
+          </div>
+
+          <!-- Immediate Post-Update Audit Readout -->
+          <div id="lastUpdateAudit" class="rounded-xl bg-lab-bg/80 border border-lab-border p-3 text-xs font-mono text-slate-300 space-y-1">
+            <div class="text-lab-muted uppercase text-[11px]">Latest Parameter Update Trace</div>
+            <div id="lastUpdateSummary" class="text-slate-400">No parameter updates executed yet.</div>
+          </div>
+        </div>
+
+        <!-- Right: Neural Topology Visualizer & Performance Chart -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-semibold text-slate-100">Live Network Activations &amp; Weights</h2>
+                <p class="text-xs text-lab-muted">Edge thickness/hue reflects signed synaptic weights; node glow reflects activation.</p>
+              </div>
+              <span class="text-[11px] font-mono px-2 py-1 rounded bg-lab-card text-sky-300 border border-lab-border">
+                8 → 6(tanh) → 4
+              </span>
+            </div>
+            <div class="w-full h-56 sm:h-64 rounded-xl bg-lab-bg border border-lab-border overflow-hidden">
+              <canvas id="topologyCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-semibold text-slate-100">Learning Performance Over Time</h2>
+                <p class="text-xs text-lab-muted">Rolling reward rate &amp; cumulative net feedback across recorded trials.</p>
+              </div>
+              <span id="rollingSuccessBadge" class="text-xs font-mono px-2 py-1 rounded bg-lab-card text-cyan-300 border border-lab-border tabular-nums">
+                NET: 0.00
+              </span>
+            </div>
+            <div class="w-full h-44 sm:h-52 rounded-xl bg-lab-bg border border-lab-border overflow-hidden">
+              <canvas id="performanceCanvas" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parameter Inspector -->
+      <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-100">Trainable Parameter Inspector</h2>
+            <p class="text-xs text-lab-muted">Actual floating-point weights &amp; biases currently stored in the learning core.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnToggleParamJson" type="button" class="px-3 py-1.5 text-xs font-mono rounded-lg bg-lab-card hover:bg-slate-800 text-sky-300 border border-lab-border transition cursor-pointer">
+              Toggle Raw JSON
+            </button>
+          </div>
+        </div>
+        <div id="paramMatrixView" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono"></div>
+        <pre id="paramRawJson" class="hidden max-h-64 overflow-auto rounded-xl bg-lab-bg border border-lab-border p-3 text-xs font-mono text-cyan-200"></pre>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2: EXPERIMENTS (CONTROLLED SCIENTIFIC VALIDATION)             -->
+    <!-- ===================================================================== -->
+    <section id="tab-experiments" class="tab-panel hidden space-y-6">
+      <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-lab-border pb-4">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-100">Controlled Baseline vs. Trained Evaluation</h2>
+            <p class="text-xs sm:text-sm text-lab-muted mt-0.5">
+              Evaluates the <strong>current persistent brain</strong> on a fixed, deterministic 12-trial benchmark suite and compares it against a freshly generated <strong>randomly initialized control brain</strong> (same architecture, zero training).
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnRunBenchmark" type="button" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Run Controlled Evaluation
+            </button>
+            <button id="btnRunTrainingEpoch" type="button" class="px-4 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Train +20 Oracle Trials
+            </button>
+          </div>
+        </div>
+
+        <!-- Benchmark Comparison Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-xl bg-lab-card border border-lab-border p-4">
+            <div class="text-xs font-mono text-lab-muted uppercase">Random Baseline Control</div>
+            <div id="benchBaselineScore" class="mt-1 text-2xl font-bold font-mono text-slate-300 tabular-nums">-- / 12</div>
+            <div id="benchBaselinePct" class="text-xs font-mono text-lab-muted mt-0.5">Untrained random weights</div>
+          </div>
+
+          <div class="rounded-xl bg-lab-card border border-sky-500/30 p-4">
+            <div class="text-xs font-mono text-cyan-400 uppercase">Current Core (Trained / Live)</div>
+            <div id="benchTrainedScore" class="mt-1 text-2xl font-bold font-mono text-cyan-300 tabular-nums">-- / 12</div>
+            <div id="benchTrainedPct" class="text-xs font-mono text-lab-muted mt-0.5">Awaiting evaluation run</div>
+          </div>
+
+          <div class="rounded-xl bg-lab-card border border-lab-border p-4">
+            <div class="text-xs font-mono text-lab-muted uppercase">Measured Delta</div>
+            <div id="benchDelta" class="mt-1 text-2xl font-bold font-mono text-sky-400 tabular-nums">--</div>
+            <div id="benchVerdict" class="text-xs text-slate-300 mt-0.5">Run evaluation to measure change</div>
+          </div>
+        </div>
+
+        <!-- Repeatable Benchmark Suite Details -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono text-lab-muted">
+            <span>Repeatable 12-Scenario Evaluation Matrix (Fixed Seed #NEURON-BENCH-01)</span>
+            <span id="benchTimestamp">Not yet executed</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-lab-border">
+            <table class="w-full text-left text-xs font-mono border-collapse">
+              <thead class="bg-lab-card text-lab-muted border-b border-lab-border">
+                <tr>
+                  <th class="py-2.5 px-3">#</th>
+                  <th class="py-2.5 px-3">Context</th>
+                  <th class="py-2.5 px-3">Oracle Target</th>
+                  <th class="py-2.5 px-3">Random Baseline</th>
+                  <th class="py-2.5 px-3">Current Core</th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkTableBody" class="divide-y divide-lab-border/70 bg-lab-bg/60">
+                <tr>
+                  <td colspan="5" class="py-4 px-3 text-center text-lab-muted">
+                    Click "Run Controlled Evaluation" to execute repeatable benchmark trials.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3: EXPERIENCES                                                -->
+    <!-- ===================================================================== -->
+    <section id="tab-experiences" class="tab-panel hidden space-y-4">
+      <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-100">Structured Experience Log</h2>
+            <p class="text-xs text-lab-muted">Each record captures input context, candidate actions, selected action, outcome, feedback, and parameter update.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="experienceFilterInput" type="text" placeholder="Filter context or decision..." class="rounded-xl bg-lab-card border border-lab-border px-3 py-2 text-xs text-slate-100 placeholder:text-lab-muted focus:outline-none focus:border-cyan-400" />
+          </div>
+        </div>
+
+        <div id="experiencesList" class="space-y-3">
+          <div class="text-center py-8 text-xs font-mono text-lab-muted">
+            No structured experiences recorded yet. Run a trial on Brain Overview or train via Experiments.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 4: LEARNING HISTORY (PREDICTIONS & WEIGHT UPDATES)            -->
+    <!-- ===================================================================== -->
+    <section id="tab-history" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Parameter Update History -->
+        <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-100">Parameter Update History</h2>
+            <p class="text-xs text-lab-muted">Auditable log of weight/bias adjustments following rewards and penalties.</p>
+          </div>
+          <div id="updateHistoryList" class="space-y-2.5 max-h-[32rem] overflow-y-auto pr-1">
+            <div class="text-center py-6 text-xs font-mono text-lab-muted">No parameter updates recorded yet.</div>
+          </div>
+        </div>
+
+        <!-- Prediction History -->
+        <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-100">Prediction History</h2>
+            <p class="text-xs text-lab-muted">Forward-pass outputs, action probabilities, and post-feedback shifts.</p>
+          </div>
+          <div id="predictionHistoryList" class="space-y-2.5 max-h-[32rem] overflow-y-auto pr-1">
+            <div class="text-center py-6 text-xs font-mono text-lab-muted">No predictions recorded yet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 5: SETTINGS, MODEL INTERFACE PREP & PERSISTENT RESET            -->
+    <!-- ===================================================================== -->
+    <section id="tab-settings" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Learning Hyperparameters & UI Preferences -->
+        <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-100">Learning Hyperparameters &amp; Interface</h2>
+            <p class="text-xs text-lab-muted">UI preferences stored in localStorage; learning parameters persisted in IndexedDB.</p>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1">
+                <label for="learningRateRange" class="text-slate-300">Learning Rate (α)</label>
+                <span id="learningRateValue" class="text-cyan-300 tabular-nums">0.080</span>
+              </div>
+              <input id="learningRateRange" type="range" min="0.01" max="0.30" step="0.005" value="0.08" class="w-full accent-sky-400 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-mono mb-1">
+                <label for="l2DecayRange" class="text-slate-300">Weight Decay (λ)</label>
+                <span id="l2DecayValue" class="text-cyan-300 tabular-nums">0.0010</span>
+              </div>
+              <input id="l2DecayRange" type="range" min="0.0000" max="0.0200" step="0.0005" value="0.0010" class="w-full accent-sky-400 cursor-pointer" />
+            </div>
+
+            <div class="pt-2 flex items-center justify-between border-t border-lab-border">
+              <div>
+                <div class="text-xs sm:text-sm font-medium text-slate-200">Compact Telemetry Density</div>
+                <div class="text-xs text-lab-muted">Saved in localStorage for Android / WebView layout</div>
+              </div>
+              <input id="compactDensityToggle" type="checkbox" class="w-5 h-5 accent-cyan-400 rounded cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-wrap gap-2">
+            <button id="btnSaveHyperparams" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Save Core Parameters
+            </button>
+            <button id="btnExportSnapshot" type="button" class="px-4 py-2 rounded-xl bg-lab-card hover:bg-slate-800 text-cyan-300 border border-lab-border text-xs sm:text-sm font-medium transition cursor-pointer">
+              Export JSON State
+            </button>
+          </div>
+        </div>
+
+        <!-- Future Local Language Model Interface Bridge (Planned / Isolated) -->
+        <div class="rounded-2xl bg-lab-panel border border-lab-border p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-slate-100">Future Local LLM Bridge (Reserved)</h2>
+            <span class="px-2 py-0.5 text-[11px] font-mono rounded bg-sky-500/15 text-cyan-300 border border-sky-500/30">
+              PLANNED • ISOLATED
+            </span>
+          </div>
+          <p class="text-xs text-lab-muted leading-relaxed">
+            No external or local language model is loaded in v0.1. This interface contract defines how a future on-device model may translate natural language into structured context vectors or verbalize core decisions <strong>without overwriting or replacing</strong> independently learned neural weights.
+          </p>
+          <pre class="rounded-xl bg-lab-bg border border-lab-border p-3 text-[11px] font-mono text-sky-200 overflow-x-auto leading-relaxed">interface FutureLocalModelBridge {
+  readonly status: "PLANNED_NOT_INSTALLED";
+  readonly canOverwriteCoreWeights: false;
+  encodePromptToContext(prompt: string): number[] | null;
+  describeCoreDecision(
+    contextId: string,
+    selectedAction: string,
+    coreConfidence: number,
+    learnedWeightsSnapshot: CoreWeightsSnapshot
+  ): string;
+}</pre>
+          <div class="text-xs font-mono text-lab-muted">
+            Bridge Status: <span id="bridgeStatusLabel" class="text-cyan-300">STANDBY (Non-invasive boundary enforced)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Explicit Reset Zone with Two-Step Confirmation (No window.confirm) -->
+      <div class="rounded-2xl bg-lab-panel border border-amber-500/30 p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 class="text-base font-semibold text-amber-300">Reset Persistent Brain Memory</h2>
+          <p class="text-xs text-lab-muted">
+            Permanently erases all IndexedDB weights, experiences, rewards/penalties, and history, re-seeding a fresh randomly initialized brain. Never triggered automatically.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btnRequestReset" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Reset Brain &amp; Clear IndexedDB
+          </button>
+
+          <div id="resetConfirmBox" class="hidden flex flex-wrap items-center gap-2 rounded-xl bg-amber-950/50 border border-amber-500/40 px-3 py-2">
+            <span class="text-xs font-mono text-amber-200">Confirm full wipe &amp; random re-initialization?</span>
+            <button id="btnConfirmReset" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer">
+              Yes, Wipe &amp; Re-Init
+            </button>
+            <button id="btnCancelReset" type="button" class="px-3 py-1.5 rounded-lg bg-lab-card hover:bg-slate-800 text-slate-200 text-xs font-medium border border-lab-border transition cursor-pointer">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export Preview Box -->
+      <div id="exportBoxWrapper" class="hidden rounded-2xl bg-lab-panel border border-lab-border p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono text-cyan-300">State Snapshot JSON</span>
+          <button id="btnCloseExport" type="button" class="text-xs font-mono text-lab-muted hover:text-slate-200 cursor-pointer">Close</button>
+        </div>
+        <textarea id="exportTextarea" rows="8" readonly class="w-full rounded-xl bg-lab-bg border border-lab-border p-3 text-xs font-mono text-slate-200"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-lab-border bg-lab-panel/60 py-3 px-4 text-center text-xs font-mono text-lab-muted">
+    PROJECT NEURON v0.1 • Self-Contained Client Learning Core • IndexedDB Persistence
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- EMBEDDED APPLICATION LOGIC (CORE, IDB, VISUALIZERS, UI)              -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------------------------------------------------------
+      // 1. DOMAIN CONSTANTS & STRUCTURED ENVIRONMENTS
+      // -------------------------------------------------------------------
+      const INPUT_DIM = 8;
+      const HIDDEN_DIM = 6;
+      const ACTION_DIM = 4;
+
+      const ACTIONS = [
+        { id: 0, code: 'ACT_A', label: 'Stabilize & Hold' },
+        { id: 1, code: 'ACT_B', label: 'Route Signal High' },
+        { id: 2, code: 'ACT_C', label: 'Isolate & Filter' },
+        { id: 3, code: 'ACT_D', label: 'Calibrate & Probe' }
+      ];
+
+      /**
+       * Structured environment presets.
+       * Note: `oracleAction` is an external environment rule used ONLY when evaluating
+       * factual correctness or running controlled oracle/benchmark experiments.
+       * The neural core itself starts with purely random weights and zero prior knowledge.
+       */
+      const SCENARIO_PRESETS = [
+        {
+          id: 'ctx_thermal_spike',
+          name: 'Thermal Surge + High Load',
+          description: 'Elevated core heat and throughput pressure.',
+          features: [0.9, 0.8, 0.1, -0.4, 0.7, -0.2, 0.5, 0.2],
+          oracleAction: 2 // Isolate & Filter
+        },
+        {
+          id: 'ctx_clean_stream',
+          name: 'Low Noise + Nominal Load',
+          description: 'Balanced telemetry with minimal interference.',
+          features: [-0.8, -0.6, -0.7, 0.2, -0.5, 0.8, -0.3, 0.1],
+          oracleAction: 0 // Stabilize & Hold
+        },
+        {
+          id: 'ctx_burst_demand',
+          name: 'Queue Surge + Low Latency',
+          description: 'Rapid incoming packets with headroom available.',
+          features: [0.2, 0.9, -0.5, 0.8, 0.6, -0.6, 0.4, 0.7],
+          oracleAction: 1 // Route Signal High
+        },
+        {
+          id: 'ctx_drift_anomaly',
+          name: 'Sensor Drift + Unknown Skew',
+          description: 'Calibration offset detected across auxiliary channels.',
+          features: [-0.3, 0.1, 0.85, -0.7, -0.2, 0.3, 0.9, -0.8],
+          oracleAction: 3 // Calibrate & Probe
+        },
+        {
+          id: 'ctx_harmonic_pulse',
+          name: 'Periodic Pulse + Medium Gain',
+          description: 'Oscillating signal requiring steady routing.',
+          features: [0.4, 0.5, -0.2, 0.6, 0.3, 0.2, -0.4, 0.5],
+          oracleAction: 1 // Route Signal High
+        },
+        {
+          id: 'ctx_quiet_standby',
+          name: 'Idle Channel + Baseline Drift',
+          description: 'Quiet input state with slight calibration check.',
+          features: [-0.7, -0.8, 0.6, -0.5, -0.6, -0.4, 0.7, -0.6],
+          oracleAction: 3 // Calibrate & Probe
+        }
+      ];
+
+      const UI_PREFS_KEY = 'project_neuron_v01_ui_prefs';
+      const DB_NAME = 'ProjectNeuronV01_DB';
+      const DB_VERSION = 1;
+
+      // -------------------------------------------------------------------
+      // 2. DETERMINISTIC PRNG & TENSOR HELPERS
+      // -------------------------------------------------------------------
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function createRandomSeed() {
+        const randPart = Math.floor(Math.random() * 0xffffffff);
+        const timePart = (Date.now() & 0xffff) << 16;
+        return ((randPart ^ timePart) >>> 0) || 0x13579bdf;
+      }
+
+      function makeMatrix(rows, cols, initFn) {
+        const m = [];
+        for (let r = 0; r < rows; r++) {
+          const row = [];
+          for (let c = 0; c < cols; c++) {
+            row.push(initFn(r, c));
+          }
+          m.push(row);
+        }
+        return m;
+      }
+
+      function cloneMatrix(m) {
+        return m.map((row) => row.slice());
+      }
+
+      function softmax(logits) {
+        const maxLogit = Math.max.apply(null, logits);
+        const exps = logits.map((v) => Math.exp(v - maxLogit));
+        const sum = exps.reduce((acc, v) => acc + v, 0) || 1;
+        return exps.map((v) => v / sum);
+      }
+
+      function computeL2Distance(paramsA, paramsB) {
+        let sumSq = 0;
+        const pairs = [
+          [paramsA.w1, paramsB.w1],
+          [paramsA.w2, paramsB.w2]
+        ];
+        for (const [mA, mB] of pairs) {
+          for (let r = 0; r < mA.length; r++) {
+            for (let c = 0; c < mA[r].length; c++) {
+              const d = mA[r][c] - mB[r][c];
+              sumSq += d * d;
+            }
+          }
+        }
+        const biasPairs = [
+          [paramsA.b1, paramsB.b1],
+          [paramsA.b2, paramsB.b2]
+        ];
+        for (const [vA, vB] of biasPairs) {
+          for (let i = 0; i < vA.length; i++) {
+            const d = vA[i] - vB[i];
+            sumSq += d * d;
+          }
+        }
+        return Math.sqrt(sumSq);
+      }
+
+      // -------------------------------------------------------------------
+      // 3. NEURAL LEARNING CORE (RANDOM INIT + POLICY/BANDIT GRADIENT UPDATE)
+      // -------------------------------------------------------------------
+      /**
+       * Trainable 2-layer neural policy/value head:
+       *   h = tanh(W1 * x + b1)       where x is R^8, h is R^6
+       *   logits = W2 * h + b2        where logits is R^4
+       *   probs = softmax(logits)
+       *
+       * Feedback update rule (Reward r = +1, Penalty r = -1):
+       *   Using policy-gradient / bandit log-probability advantage:
+       *     dL / d(logits_k) = r * (1_{k = a} - probs_k)   (maximizing expected return)
+       *   With L2 weight decay lambda:
+       *     W2 <- W2 + alpha * (dLogits * h^T - lambda * W2)
+       *     b2 <- b2 + alpha * (dLogits - lambda * b2)
+       *     dh_j = sum_k (dLogits_k * W2[k][j])
+       *     dPreH_j = dh_j * (1 - h_j^2)
+       *     W1 <- W1 + alpha * (dPreH * x^T - lambda * W1)
+       *     b1 <- b1 + alpha * (dPreH - lambda * b1)
+       *
+       * Positive feedback increases probability of selected action `a`;
+       * negative feedback decreases probability of selected action `a` and shifts mass
+       * toward alternatives according to current network representations.
+       */
+      class NeuronLearningCore {
+        constructor(config = {}) {
+          this.seed = config.seed || createRandomSeed();
+          this.learningRate = typeof config.learningRate === 'number' ? config.learningRate : 0.08;
+          this.l2Decay = typeof config.l2Decay === 'number' ? config.l2Decay : 0.001;
+          this.updateCount = config.updateCount || 0;
+
+          if (config.params && config.initialParams) {
+            this.params = {
+              w1: cloneMatrix(config.params.w1),
+              b1: config.params.b1.slice(),
+              w2: cloneMatrix(config.params.w2),
+              b2: config.params.b2.slice()
+            };
+            this.initialParams = {
+              w1: cloneMatrix(config.initialParams.w1),
+              b1: config.initialParams.b1.slice(),
+              w2: cloneMatrix(config.initialParams.w2),
+              b2: config.initialParams.b2.slice()
+            };
+          } else {
+            this.reinitializeRandom(this.seed);
+          }
+        }
+
+        reinitializeRandom(seed = createRandomSeed()) {
+          this.seed = seed;
+          const rng = mulberry32(this.seed);
+          const scale1 = Math.sqrt(2 / (INPUT_DIM + HIDDEN_DIM));
+          const scale2 = Math.sqrt(2 / (HIDDEN_DIM + ACTION_DIM));
+
+          const w1 = makeMatrix(HIDDEN_DIM, INPUT_DIM, () => (rng() * 2 - 1) * scale1 * 1.4);
+          const b1 = Array.from({ length: HIDDEN_DIM }, () => (rng() * 2 - 1) * 0.25);
+          const w2 = makeMatrix(ACTION_DIM, HIDDEN_DIM, () => (rng() * 2 - 1) * scale2 * 1.4);
+          const b2 = Array.from({ length: ACTION_DIM }, () => (rng() * 2 - 1) * 0.25);
+
+          this.params = {
+            w1: cloneMatrix(w1),
+            b1: b1.slice(),
+            w2: cloneMatrix(w2),
+            b2: b2.slice()
+          };
+          this.initialParams = {
+            w1: cloneMatrix(w1),
+            b1: b1.slice(),
+            w2: cloneMatrix(w2),
+            b2: b2.slice()
+          };
+          this.updateCount = 0;
+        }
+
+        clone() {
+          return new NeuronLearningCore({
+            seed: this.seed,
+            learningRate: this.learningRate,
+            l2Decay: this.l2Decay,
+            updateCount: this.updateCount,
+            params: this.params,
+            initialParams: this.initialParams
+          });
+        }
+
+        forward(features) {
+          if (!Array.isArray(features) || features.length !== INPUT_DIM) {
+            throw new Error(`Expected feature vector of length ${INPUT_DIM}`);
+          }
+
+          const hidden = new Array(HIDDEN_DIM);
+          for (let j = 0; j < HIDDEN_DIM; j++) {
+            let sum = this.params.b1[j];
+            for (let i = 0; i < INPUT_DIM; i++) {
+              sum += this.params.w1[j][i] * features[i];
+            }
+            hidden[j] = Math.tanh(sum);
+          }
+
+          const logits = new Array(ACTION_DIM);
+          for (let k = 0; k < ACTION_DIM; k++) {
+            let sum = this.params.b2[k];
+            for (let j = 0; j < HIDDEN_DIM; j++) {
+              sum += this.params.w2[k][j] * hidden[j];
+            }
+            logits[k] = sum;
+          }
+
+          const probs = softmax(logits);
+          let bestAction = 0;
+          for (let k = 1; k < ACTION_DIM; k++) {
+            if (probs[k] > probs[bestAction]) {
+              bestAction = k;
+            }
+          }
+
+          return {
+            hidden,
+            logits,
+            probs,
+            bestAction
+          };
+        }
+
+        predict(features) {
+          const out = this.forward(features);
+          return {
+            actionId: out.bestAction,
+            action: ACTIONS[out.bestAction],
+            confidence: out.probs[out.bestAction],
+            probs: out.probs,
+            logits: out.logits,
+            hidden: out.hidden
+          };
+        }
+
+        /**
+         * Applies a reinforcement signal (+1 for reward, -1 for penalty)
+         * to `actionId` given `features`, updating all weights and biases.
+         */
+        applyFeedback(features, actionId, rewardSign) {
+          if (typeof actionId !== 'number' || actionId < 0 || actionId >= ACTION_DIM) {
+            throw new Error('Invalid actionId for feedback update');
+          }
+          const r = rewardSign >= 0 ? 1 : -1;
+          const alpha = this.learningRate;
+          const lam = this.l2Decay;
+
+          const beforeForward = this.forward(features);
+          const beforeDrift = this.getWeightDrift();
+
+          // Gradient of log-policy wrt logits: (1_{k=a} - p_k)
+          const dLogits = new Array(ACTION_DIM);
+          for (let k = 0; k < ACTION_DIM; k++) {
+            const indicator = k === actionId ? 1 : 0;
+            dLogits[k] = r * (indicator - beforeForward.probs[k]);
+          }
+
+          // Update W2 and b2
+          let maxDeltaMag = 0;
+          for (let k = 0; k < ACTION_DIM; k++) {
+            const b2Delta = alpha * (dLogits[k] - lam * this.params.b2[k]);
+            this.params.b2[k] += b2Delta;
+            if (Math.abs(b2Delta) > maxDeltaMag) maxDeltaMag = Math.abs(b2Delta);
+
+            for (let j = 0; j < HIDDEN_DIM; j++) {
+              const w2Delta = alpha * (dLogits[k] * beforeForward.hidden[j] - lam * this.params.w2[k][j]);
+              this.params.w2[k][j] += w2Delta;
+              if (Math.abs(w2Delta) > maxDeltaMag) maxDeltaMag = Math.abs(w2Delta);
+            }
+          }
+
+          // Backprop into hidden layer and update W1 and b1
+          for (let j = 0; j < HIDDEN_DIM; j++) {
+            let dh = 0;
+            for (let k = 0; k < ACTION_DIM; k++) {
+              dh += dLogits[k] * beforeForward.w2[k][j];
+            }
+            const hVal = beforeForward.hidden[j];
+            const dPreH = dh * (1 - hVal * hVal);
+
+            const b1Delta = alpha * (dPreH - lam * this.params.b1[j]);
+            this.params.b1[j] += b1Delta;
+            if (Math.abs(b1Delta) > maxDeltaMag) maxDeltaMag = Math.abs(b1Delta);
+
+            for (let i = 0; i < INPUT_DIM; i++) {
+              const w1Delta = alpha * (dPreH * features[i] - lam * this.params.w1[j][i]);
+              this.params.w1[j][i] += w1Delta;
+              if (Math.abs(w1Delta) > maxDeltaMag) maxDeltaMag = Math.abs(w1Delta);
+            }
+          }
+
+          this.updateCount += 1;
+          const afterForward = this.forward(features);
+          const afterDrift = this.getWeightDrift();
+
+          return {
+            updateIndex: this.updateCount,
+            rewardSign: r,
+            alpha,
+            l2Decay: lam,
+            maxDeltaMag,
+            driftBefore: beforeDrift,
+            driftAfter: afterDrift,
+            probBefore: beforeForward.probs[actionId],
+            probAfter: afterForward.probs[actionId],
+            resultingBestAction: afterForward.bestAction,
+            resultingProbs: afterForward.probs
+          };
+        }
+
+        getWeightDrift() {
+          return computeL2Distance(this.params, this.initialParams);
+        }
+
+        exportSnapshot() {
+          return {
+            seed: this.seed,
+            learningRate: this.learningRate,
+            l2Decay: this.l2Decay,
+            updateCount: this.updateCount,
+            params: {
+              w1: cloneMatrix(this.params.w1),
+              b1: this.params.b1.slice(),
+              w2: cloneMatrix(this.params.w2),
+              b2: this.params.b2.slice()
+            },
+            initialParams: {
+              w1: cloneMatrix(this.initialParams.w1),
+              b1: this.initialParams.b1.slice(),
+              w2: cloneMatrix(this.initialParams.w2),
+              b2: this.initialParams.b2.slice()
+            }
+          };
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 4. FUTURE LOCAL LANGUAGE MODEL BRIDGE (RESERVED INTERFACE)
+      // -------------------------------------------------------------------
+      const FutureLocalModelBridge = Object.freeze({
+        status: 'PLANNED_NOT_INSTALLED',
+        canOverwriteCoreWeights: false,
+        encodePromptToContext(_prompt) {
+          return null;
+        },
+        describeCoreDecision(contextName, actionLabel, confidence, drift) {
+          return `[Core-Only Readout] Context="${contextName}" -> ${actionLabel} (p=${(confidence * 100).toFixed(1)}%, L2 drift=${drift.toFixed(4)}). Local LLM not attached.`;
+        }
+      });
+
+      // -------------------------------------------------------------------
+      // 5. INDEXEDDB PERSISTENCE LAYER
+      // -------------------------------------------------------------------
+      class NeuronDatabase {
+        constructor() {
+          this.db = null;
+        }
+
+        open() {
+          return new Promise((resolve, reject) => {
+            if (!('indexedDB' in window)) {
+              reject(new Error('IndexedDB is not supported in this browser/WebView.'));
+              return;
+            }
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+            req.onupgradeneeded = (event) => {
+              const db = event.target.result;
+              if (!db.objectStoreNames.contains('core_state')) {
+                db.createObjectStore('core_state', { keyPath: 'id' });
+              }
+              if (!db.objectStoreNames.contains('experiences')) {
+                const expStore = db.createObjectStore('experiences', { keyPath: 'id', autoIncrement: true });
+                expStore.createIndex('timestamp', 'timestamp', { unique: false });
+              }
+              if (!db.objectStoreNames.contains('updates')) {
+                const updStore = db.createObjectStore('updates', { keyPath: 'id', autoIncrement: true });
+                updStore.createIndex('timestamp', 'timestamp', { unique: false });
+              }
+              if (!db.objectStoreNames.contains('predictions')) {
+                const predStore = db.createObjectStore('predictions', { keyPath: 'id', autoIncrement: true });
+                predStore.createIndex('timestamp', 'timestamp', { unique: false });
+              }
+            };
+
+            req.onsuccess = (event) => {
+              this.db = event.target.result;
+              resolve(this.db);
+            };
+
+            req.onerror = () => {
+              reject(req.error || new Error('Failed to open IndexedDB'));
+            };
+          });
+        }
+
+        putCoreState(snapshot, stats) {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(['core_state'], 'readwrite');
+            const store = tx.objectStore('core_state');
+            store.put({
+              id: 'primary_core',
+              snapshot,
+              stats,
+              savedAt: Date.now()
+            });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        }
+
+        getCoreState() {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(['core_state'], 'readonly');
+            const store = tx.objectStore('core_state');
+            const req = store.get('primary_core');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        }
+
+        addRecord(storeName, record) {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction([storeName], 'readwrite');
+            const store = tx.objectStore(storeName);
+            const req = store.add(record);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+
+        getAllRecords(storeName) {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction([storeName], 'readonly');
+            const store = tx.objectStore(storeName);
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+        }
+
+        clearAllStores() {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(['core_state', 'experiences', 'updates', 'predictions'], 'readwrite');
+            tx.objectStore('core_state').clear();
+            tx.objectStore('experiences').clear();
+            tx.objectStore('updates').clear();
+            tx.objectStore('predictions').clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 6. APPLICATION STATE & CONTROLLER
+      // -------------------------------------------------------------------
+      const db = new NeuronDatabase();
+      let core = new NeuronLearningCore();
+      let stats = {
+        totalExperiences: 0,
+        positiveRewards: 0,
+        penalties: 0,
+        netFeedback: 0
+      };
+      let experiences = [];
+      let updates = [];
+      let predictions = [];
+
+      let currentScenario = SCENARIO_PRESETS[0];
+      let activePrediction = null;
+      let selectedActionId = null;
+      let lastForwardPass = null;
+      let lastBenchmarkResult = null;
+
+      function loadUiPrefs() {
+        try {
+          const raw = localStorage.getItem(UI_PREFS_KEY);
+          if (!raw) return { compactDensity: false };
+          const parsed = JSON.parse(raw);
+          return { compactDensity: Boolean(parsed.compactDensity) };
+        } catch (_err) {
+          return { compactDensity: false };
+        }
+      }
+
+      function saveUiPrefs(prefs) {
+        try {
+          localStorage.setItem(UI_PREFS_KEY, JSON.stringify(prefs));
+        } catch (_err) {
+          // Ignore storage quota errors in restricted WebViews
+        }
+      }
+
+      function showToast(message, tone = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const toneClasses = {
+          info: 'bg-lab-panel border-sky-500/40 text-cyan-200',
+          success: 'bg-lab-panel border-cyan-400/50 text-cyan-200',
+          warn: 'bg-lab-panel border-amber-400/50 text-amber-200',
+          error: 'bg-rose-950/80 border-rose-500/50 text-rose-200'
+        };
+
+        const el = document.createElement('div');
+        el.className = `rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-mono flex items-center justify-between gap-3 ${toneClasses[tone] || toneClasses.info}`;
+        const span = document.createElement('span');
+        span.textContent = message;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '×';
+        btn.className = 'text-base leading-none opacity-75 hover:opacity-100 cursor-pointer px-1';
+        btn.addEventListener('click', () => el.remove());
+
+        el.appendChild(span);
+        el.appendChild(btn);
+        container.innerHTML = '';
+        container.appendChild(el);
+      }
+
+      // -------------------------------------------------------------------
+      // 7. CORE TRIAL, FEEDBACK & BENCHMARK OPERATIONS
+      // -------------------------------------------------------------------
+      async function runPredictionForScenario(scenario, explicitActionId = null) {
+        const pred = core.predict(scenario.features);
+        lastForwardPass = pred;
+        activePrediction = pred;
+        selectedActionId = typeof explicitActionId === 'number' ? explicitActionId : pred.actionId;
+
+        const record = {
+          timestamp: Date.now(),
+          scenarioId: scenario.id,
+          scenarioName: scenario.name,
+          predictedActionId: pred.actionId,
+          predictedActionCode: pred.action.code,
+          selectedActionId,
+          confidence: pred.confidence,
+          probs: pred.probs.slice(),
+          updateCountAtTime: core.updateCount
+        };
+
+        predictions.unshift(record);
+        if (predictions.length > 150) predictions.pop();
+
+        try {
+          if (db.db) {
+            await db.addRecord('predictions', record);
+          }
+        } catch (err) {
+          showToast(`IDB prediction write warning: ${err.message}`, 'warn');
+        }
+
+        renderAll();
+      }
+
+      async function applyFeedbackToSelected(rewardSign) {
+        if (typeof selectedActionId !== 'number') {
+          showToast('Select or predict a decision before applying reward or penalty.', 'warn');
+          return;
+        }
+
+        const feedbackMode = document.getElementById('feedbackModeSelect').value;
+        const chosenActionObj = ACTIONS[selectedActionId];
+        const originalPredObj = activePrediction ? activePrediction.action : chosenActionObj;
+        const originalConfidence = activePrediction
+          ? activePrediction.probs[selectedActionId]
+          : core.predict(currentScenario.features).probs[selectedActionId];
+
+        const isFactualMatch = selectedActionId === currentScenario.oracleAction;
+
+        let factualNote = 'Policy/preference feedback';
+        if (feedbackMode === 'factual_check') {
+          factualNote = isFactualMatch
+            ? `Matches environment rule (${ACTIONS[currentScenario.oracleAction].code})`
+            : `Differs from environment rule (${ACTIONS[currentScenario.oracleAction].code})`;
+        }
+
+        const updateResult = core.applyFeedback(currentScenario.features, selectedActionId, rewardSign);
+        const now = Date.now();
+
+        if (rewardSign > 0) {
+          stats.positiveRewards += 1;
+          stats.netFeedback += 1;
+        } else {
+          stats.penalties += 1;
+          stats.netFeedback -= 1;
+        }
+        stats.totalExperiences += 1;
+
+        const updateEntry = {
+          timestamp: now,
+          updateIndex: updateResult.updateIndex,
+          scenarioName: currentScenario.name,
+          actionCode: chosenActionObj.code,
+          rewardSign: updateResult.rewardSign,
+          probBefore: updateResult.probBefore,
+          probAfter: updateResult.probAfter,
+          maxDeltaMag: updateResult.maxDeltaMag,
+          driftAfter: updateResult.driftAfter,
+          resultingBestActionCode: ACTIONS[updateResult.resultingBestAction].code
+        };
+
+        const experienceEntry = {
+          timestamp: now,
+          inputContext: {
+            id: currentScenario.id,
+            name: currentScenario.name,
+            features: currentScenario.features.slice()
+          },
+          availableDecisions: ACTIONS.map((a) => a.code),
+          selectedDecision: `${chosenActionObj.code} (${chosenActionObj.label})`,
+          originalPrediction: `${originalPredObj.code} (p=${(originalConfidence * 100).toFixed(1)}%)`,
+          outcome: isFactualMatch ? 'ORACLE_MATCH' : 'ORACLE_MISMATCH',
+          feedback: {
+            sign: rewardSign > 0 ? 'REWARD (+1)' : 'PENALTY (-1)',
+            mode: feedbackMode,
+            detail: factualNote
+          },
+          learningUpdate: {
+            updateIndex: updateResult.updateIndex,
+            probShift: `${(updateResult.probBefore * 100).toFixed(1)}% → ${(updateResult.probAfter * 100).toFixed(1)}%`,
+            maxWeightDelta: updateResult.maxDeltaMag.toFixed(5),
+            cumulativeDrift: updateResult.driftAfter.toFixed(5),
+            resultingTopAction: ACTIONS[updateResult.resultingBestAction].code
+          }
+        };
+
+        updates.unshift(updateEntry);
+        if (updates.length > 200) updates.pop();
+
+        experiences.unshift(experienceEntry);
+        if (experiences.length > 200) experiences.pop();
+
+        // Refresh forward pass after weight change
+        lastForwardPass = core.forward(currentScenario.features);
+        activePrediction = core.predict(currentScenario.features);
+
+        try {
+          if (db.db) {
+            await db.addRecord('updates', updateEntry);
+            await db.addRecord('experiences', experienceEntry);
+            await db.putCoreState(core.exportSnapshot(), stats);
+          }
+        } catch (err) {
+          showToast(`Persistence warning: ${err.message}`, 'warn');
+        }
+
+        renderAll();
+        showToast(
+          `${rewardSign > 0 ? 'Reward (+1)' : 'Penalty (-1)'} applied to ${chosenActionObj.code} • Update #${updateResult.updateIndex}`,
+          rewardSign > 0 ? 'success' : 'warn'
+        );
+      }
+
+      /**
+       * Repeatable 12-trial benchmark suite comparing a freshly generated
+       * randomly initialized control core (same architecture) against the live core.
+       */
+      function runControlledBenchmark() {
+        const benchmarkRng = mulberry32(0x4e455552); // Fixed seed for repeatable benchmark inputs
+        const baselineCore = new NeuronLearningCore({ seed: 0x00000001 });
+        const trials = [];
+        let baselineCorrect = 0;
+        let trainedCorrect = 0;
+
+        for (let i = 0; i < 12; i++) {
+          const basePreset = SCENARIO_PRESETS[i % SCENARIO_PRESETS.length];
+          // Deterministic small perturbation per trial index while keeping class structure clear
+          const jitter = (benchmarkRng() - 0.5) * 0.08;
+          const features = basePreset.features.map((v) =>
+            Math.max(-1, Math.min(1, Number((v + jitter).toFixed(3))))
+          );
+
+          const basePred = baselineCore.predict(features);
+          const livePred = core.predict(features);
+
+          const baseHit = basePred.actionId === basePreset.oracleAction;
+          const liveHit = livePred.actionId === basePreset.oracleAction;
+
+          if (baseHit) baselineCorrect += 1;
+          if (liveHit) trainedCorrect += 1;
+
+          trials.push({
+            index: i + 1,
+            scenarioName: basePreset.name,
+            oracleCode: ACTIONS[basePreset.oracleAction].code,
+            baseCode: basePred.action.code,
+            baseConf: basePred.confidence,
+            baseHit,
+            liveCode: livePred.action.code,
+            liveConf: livePred.confidence,
+            liveHit
+          });
+        }
+
+        lastBenchmarkResult = {
+          timestamp: Date.now(),
+          total: 12,
+          baselineCorrect,
+          trainedCorrect,
+          delta: trainedCorrect - baselineCorrect,
+          trials
+        };
+
+        renderBenchmark();
+        showToast(
+          `Benchmark complete: Random Baseline ${baselineCorrect}/12 vs Current Core ${trainedCorrect}/12`,
+          'info'
+        );
+      }
+
+      async function runOracleTrainingBatch(count = 20) {
+        for (let i = 0; i < count; i++) {
+          const scenario = SCENARIO_PRESETS[i % SCENARIO_PRESETS.length];
+          const pred = core.predict(scenario.features);
+          const rewardSign = pred.actionId === scenario.oracleAction ? 1 : -1;
+          const upd = core.applyFeedback(scenario.features, pred.actionId, rewardSign);
+
+          if (rewardSign > 0) {
+            stats.positiveRewards += 1;
+            stats.netFeedback += 1;
+          } else {
+            stats.penalties += 1;
+            stats.netFeedback -= 1;
+          }
+          stats.totalExperiences += 1;
+
+          const now = Date.now() + i;
+          const updEntry = {
+            timestamp: now,
+            updateIndex: upd.updateIndex,
+            scenarioName: scenario.name,
+            actionCode: pred.action.code,
+            rewardSign,
+            probBefore: upd.probBefore,
+            probAfter: upd.probAfter,
+            maxDeltaMag: upd.maxDeltaMag,
+            driftAfter: upd.driftAfter,
+            resultingBestActionCode: ACTIONS[upd.resultingBestAction].code
+          };
+          const expEntry = {
+            timestamp: now,
+            inputContext: {
+              id: scenario.id,
+              name: scenario.name,
+              features: scenario.features.slice()
+            },
+            availableDecisions: ACTIONS.map((a) => a.code),
+            selectedDecision: `${pred.action.code} (${pred.action.label})`,
+            originalPrediction: `${pred.action.code} (p=${(pred.confidence * 100).toFixed(1)}%)`,
+            outcome: rewardSign > 0 ? 'ORACLE_MATCH' : 'ORACLE_MISMATCH',
+            feedback: {
+              sign: rewardSign > 0 ? 'REWARD (+1)' : 'PENALTY (-1)',
+              mode: 'factual_check',
+              detail: `Batch oracle evaluation against ${ACTIONS[scenario.oracleAction].code}`
+            },
+            learningUpdate: {
+              updateIndex: upd.updateIndex,
+              probShift: `${(upd.probBefore * 100).toFixed(1)}% → ${(upd.probAfter * 100).toFixed(1)}%`,
+              maxWeightDelta: upd.maxDeltaMag.toFixed(5),
+              cumulativeDrift: upd.driftAfter.toFixed(5),
+              resultingTopAction: ACTIONS[upd.resultingBestAction].code
+            }
+          };
+
+          updates.unshift(updEntry);
+          experiences.unshift(expEntry);
+          if (db.db) {
+            await db.addRecord('updates', updEntry);
+            await db.addRecord('experiences', expEntry);
+          }
+        }
+
+        if (updates.length > 200) updates.length = 200;
+        if (experiences.length > 200) experiences.length = 200;
+
+        lastForwardPass = core.forward(currentScenario.features);
+        if (db.db) {
+          await db.putCoreState(core.exportSnapshot(), stats);
+        }
+
+        renderAll();
+        runControlledBenchmark();
+      }
+
+      // -------------------------------------------------------------------
+      // 8. CANVAS VISUALIZATIONS (TOPOLOGY & PERFORMANCE)
+      // -------------------------------------------------------------------
+      function renderTopologyCanvas() {
+        const canvas = document.getElementById('topologyCanvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(240, Math.floor(rect.width));
+        const height = Math.max(160, Math.floor(rect.height));
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const forwardOut = lastForwardPass || core.forward(currentScenario.features);
+        const xLayer = currentScenario.features;
+        const hLayer = forwardOut.hidden;
+        const pLayer = forwardOut.probs;
+
+        const colX = [width * 0.14, width * 0.5, width * 0.86];
+
+        const getNodePositions = (count, xPos) => {
+          const padY = 26;
+          const usableH = Math.max(40, height - padY * 2);
+          return Array.from({ length: count }, (_, idx) => {
+            const yPos = count === 1 ? height / 2 : padY + (usableH * idx) / (count - 1);
+            return { x: xPos, y: yPos };
+          });
+        };
+
+        const inPos = getNodePositions(INPUT_DIM, colX[0]);
+        const hidPos = getNodePositions(HIDDEN_DIM, colX[1]);
+        const outPos = getNodePositions(ACTION_DIM, colX[2]);
+
+        // Draw W1 edges
+        for (let i = 0; i < INPUT_DIM; i++) {
+          for (let j = 0; j < HIDDEN_DIM; j++) {
+            const w = core.params.w1[j][i];
+            const mag = Math.min(1, Math.abs(w));
+            ctx.beginPath();
+            ctx.moveTo(inPos[i].x, inPos[i].y);
+            ctx.lineTo(hidPos[j].x, hidPos[j].y);
+            ctx.lineWidth = 0.6 + mag * 2.2;
+            ctx.strokeStyle = w >= 0
+              ? `rgba(34, 211, 238, ${0.12 + mag * 0.55})`
+              : `rgba(251, 191, 36, ${0.12 + mag * 0.55})`;
+            ctx.stroke();
+          }
+        }
+
+        // Draw W2 edges
+        for (let j = 0; j < HIDDEN_DIM; j++) {
+          for (let k = 0; k < ACTION_DIM; k++) {
+            const w = core.params.w2[k][j];
+            const mag = Math.min(1, Math.abs(w));
+            ctx.beginPath();
+            ctx.moveTo(hidPos[j].x, hidPos[j].y);
+            ctx.lineTo(outPos[k].x, outPos[k].y);
+            ctx.lineWidth = 0.8 + mag * 2.6;
+            ctx.strokeStyle = w >= 0
+              ? `rgba(56, 189, 248, ${0.16 + mag * 0.65})`
+              : `rgba(245, 158, 11, ${0.16 + mag * 0.65})`;
+            ctx.stroke();
+          }
+        }
+
+        // Draw Input Nodes
+        inPos.forEach((pt, idx) => {
+          const val = xLayer[idx];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+          ctx.fillStyle = val >= 0 ? '#0c4a6e' : '#451a03';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = val >= 0 ? '#22d3ee' : '#fbbf24';
+          ctx.stroke();
+        });
+
+        // Draw Hidden Nodes
+        hidPos.forEach((pt, idx) => {
+          const act = hLayer[idx];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 8.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#121b2b';
+          ctx.fill();
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = act >= 0 ? '#38bdf8' : '#f59e0b';
+          ctx.stroke();
+        });
+
+        // Draw Output Action Nodes
+        outPos.forEach((pt, idx) => {
+          const prob = pLayer[idx];
+          const isSelected = idx === selectedActionId;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+          ctx.fillStyle = isSelected ? '#0284c7' : '#0f172a';
+          ctx.fill();
+          ctx.lineWidth = isSelected ? 2.5 : 1.5;
+          ctx.strokeStyle = isSelected ? '#67e8f9' : '#475569';
+          ctx.stroke();
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '10px ui-monospace, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`${ACTIONS[idx].code} ${(prob * 100).toFixed(0)}%`, Math.min(width - 78, pt.x + 14), pt.y + 3);
+        });
+
+        ctx.restore();
+      }
+
+      function renderPerformanceCanvas() {
+        const canvas = document.getElementById('performanceCanvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(240, Math.floor(rect.width));
+        const height = Math.max(130, Math.floor(rect.height));
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        // Chronological order from oldest to newest
+        const ordered = updates.slice().reverse();
+        if (ordered.length === 0) {
+          ctx.fillStyle = '#7b8fa8';
+          ctx.font = '12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('No feedback updates recorded yet — apply reward or penalty to plot.', width / 2, height / 2);
+          ctx.restore();
+          return;
+        }
+
+        // Compute cumulative net score series
+        let cum = 0;
+        const series = ordered.map((u, idx) => {
+          cum += u.rewardSign;
+          return { step: idx + 1, cum, sign: u.rewardSign };
+        });
+
+        const minVal = Math.min(0, ...series.map((d) => d.cum));
+        const maxVal = Math.max(1, ...series.map((d) => d.cum));
+        const span = Math.max(1, maxVal - minVal);
+
+        const padL = 34;
+        const padR = 14;
+        const padT = 16;
+        const padB = 24;
+        const plotW = Math.max(40, width - padL - padR);
+        const plotH = Math.max(30, height - padT - padB);
+
+        const toX = (i) => {
+          if (series.length === 1) return padL + plotW / 2;
+          return padL + (i / (series.length - 1)) * plotW;
+        };
+        const toY = (val) => padT + plotH - ((val - minVal) / span) * plotH;
+
+        // Zero baseline line
+        const zeroY = toY(0);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, zeroY);
+        ctx.lineTo(padL + plotW, zeroY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Axis labels
+        ctx.fillStyle = '#7b8fa8';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(String(maxVal), padL - 6, padT + 8);
+        ctx.fillText(String(minVal), padL - 6, padT + plotH);
+
+        // Plot cumulative line
+        ctx.beginPath();
+        series.forEach((pt, idx) => {
+          const x = toX(idx);
+          const y = toY(pt.cum);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Plot points
+        series.forEach((pt, idx) => {
+          const x = toX(idx);
+          const y = toY(pt.cum);
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.fillStyle = pt.sign > 0 ? '#22d3ee' : '#fbbf24';
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      // -------------------------------------------------------------------
+      // 9. UI RENDERERS
+      // -------------------------------------------------------------------
+      function renderHeaderAndKpis() {
+        const drift = core.getWeightDrift();
+        document.getElementById('hdrExpCount').textContent = String(stats.totalExperiences);
+        document.getElementById('hdrUpdateCount').textContent = String(core.updateCount);
+        document.getElementById('initSeedBadge').textContent = `SEED: 0x${core.seed.toString(16).toUpperCase().padStart(8, '0')}`;
+
+        document.getElementById('kpiTotalExp').textContent = String(stats.totalExperiences);
+        document.getElementById('kpiRewards').textContent = String(stats.positiveRewards);
+        document.getElementById('kpiPenalties').textContent = String(stats.penalties);
+        document.getElementById('kpiDrift').textContent = drift.toFixed(4);
+
+        const driftSub = document.getElementById('kpiDriftSub');
+        if (core.updateCount === 0) {
+          driftSub.textContent = 'Random initial state (0 updates)';
+        } else {
+          driftSub.textContent = `Across ${core.updateCount} weight update${core.updateCount === 1 ? '' : 's'}`;
+        }
+
+        const netBadge = document.getElementById('rollingSuccessBadge');
+        netBadge.textContent = `NET: ${stats.netFeedback >= 0 ? '+' : ''}${stats.netFeedback}`;
+      }
+
+      function renderTrialWorkbench() {
+        const vecGrid = document.getElementById('featureVectorGrid');
+        vecGrid.innerHTML = '';
+        currentScenario.features.forEach((val, idx) => {
+          const cell = document.createElement('div');
+          cell.className = 'rounded-lg bg-lab-bg border border-lab-border px-2 py-1.5 text-center font-mono';
+          cell.innerHTML = `<div class="text-[10px] text-lab-muted">x${idx + 1}</div><div class="text-xs font-semibold ${val >= 0 ? 'text-cyan-300' : 'text-amber-300'} tabular-nums">${val.toFixed(1)}</div>`;
+          vecGrid.appendChild(cell);
+        });
+
+        const forwardOut = lastForwardPass || core.forward(currentScenario.features);
+        const candidatesGrid = document.getElementById('actionCandidatesGrid');
+        candidatesGrid.innerHTML = '';
+
+        ACTIONS.forEach((act) => {
+          const prob = forwardOut.probs[act.id];
+          const logit = forwardOut.logits[act.id];
+          const isSelected = selectedActionId === act.id;
+          const isNetTop = forwardOut.bestAction === act.id;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `text-left rounded-xl p-3 border transition cursor-pointer ${
+            isSelected
+              ? 'bg-sky-500/20 border-cyan-400 text-slate-100'
+              : 'bg-lab-bg hover:bg-lab-card border-lab-border text-slate-300'
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-1 font-mono text-xs">
+              <span class="font-bold text-cyan-300">${act.code}</span>
+              <span class="tabular-nums text-slate-200">${(prob * 100).toFixed(1)}%</span>
+            </div>
+            <div class="text-xs text-slate-200 mt-0.5 truncate">${act.label}</div>
+            <div class="flex items-center justify-between mt-1.5 text-[10px] font-mono text-lab-muted tabular-nums">
+              <span>logit ${logit >= 0 ? '+' : ''}${logit.toFixed(2)}</span>
+              ${isNetTop ? '<span class="text-sky-400">TOP NET</span>' : ''}
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            selectedActionId = act.id;
+            renderTrialWorkbench();
+            renderTopologyCanvas();
+          });
+          candidatesGrid.appendChild(btn);
+        });
+
+        const selLabel = document.getElementById('selectedDecisionLabel');
+        const selConf = document.getElementById('selectedDecisionConf');
+        const btnReward = document.getElementById('btnRewardDecision');
+        const btnPenalize = document.getElementById('btnPenalizeDecision');
+
+        if (typeof selectedActionId === 'number') {
+          const chosen = ACTIONS[selectedActionId];
+          const prob = forwardOut.probs[selectedActionId];
+          const logit = forwardOut.logits[selectedActionId];
+          selLabel.textContent = `${chosen.code} — ${chosen.label}`;
+          selConf.textContent = `${logit >= 0 ? '+' : ''}${logit.toFixed(2)} (${(prob * 100).toFixed(1)}%)`;
+          btnReward.disabled = false;
+          btnPenalize.disabled = false;
+        } else {
+          selLabel.textContent = 'None selected — run prediction or pick action';
+          selConf.textContent = '--';
+          btnReward.disabled = true;
+          btnPenalize.disabled = true;
+        }
+
+        const latestUpd = updates[0];
+        const summaryEl = document.getElementById('lastUpdateSummary');
+        if (latestUpd) {
+          const signTxt = latestUpd.rewardSign > 0 ? 'REWARD (+1)' : 'PENALTY (-1)';
+          summaryEl.textContent = `#${latestUpd.updateIndex} [${signTxt}] on ${latestUpd.actionCode} (${latestUpd.scenarioName}): p ${(latestUpd.probBefore * 100).toFixed(1)}% → ${(latestUpd.probAfter * 100).toFixed(1)}%, max|Δw|=${latestUpd.maxDeltaMag.toFixed(5)}, drift=${latestUpd.driftAfter.toFixed(5)}`;
+        }
+      }
+
+      function renderParameterInspector() {
+        const container = document.getElementById('paramMatrixView');
+        const rawJson = document.getElementById('paramRawJson');
+        container.innerHTML = '';
+
+        const w1Card = document.createElement('div');
+        w1Card.className = 'rounded-xl bg-lab-bg border border-lab-border p-3';
+        w1Card.innerHTML = `<div class="text-cyan-300 font-semibold mb-1.5">Layer 1 Weights W1 (${HIDDEN_DIM}×${INPUT_DIM})</div>`;
+        const w1Pre = document.createElement('pre');
+        w1Pre.className = 'overflow-x-auto text-[11px] text-slate-300 leading-relaxed tabular-nums';
+        w1Pre.textContent = core.params.w1
+          .map((row, j) => `h${j}: [${row.map((v) => (v >= 0 ? '+' : '') + v.toFixed(3)).join(' ')}]`)
+          .join('\n');
+        w1Card.appendChild(w1Pre);
+
+        const w2Card = document.createElement('div');
+        w2Card.className = 'rounded-xl bg-lab-bg border border-lab-border p-3';
+        w2Card.innerHTML = `<div class="text-sky-300 font-semibold mb-1.5">Layer 2 Weights W2 (${ACTION_DIM}×${HIDDEN_DIM}) &amp; Biases b2</div>`;
+        const w2Pre = document.createElement('pre');
+        w2Pre.className = 'overflow-x-auto text-[11px] text-slate-300 leading-relaxed tabular-nums';
+        w2Pre.textContent = core.params.w2
+          .map((row, k) => `${ACTIONS[k].code} (b=${(core.params.b2[k] >= 0 ? '+' : '') + core.params.b2[k].toFixed(3)}): [${row.map((v) => (v >= 0 ? '+' : '') + v.toFixed(3)).join(' ')}]`)
+          .join('\n');
+        w2Card.appendChild(w2Pre);
+
+        container.appendChild(w1Card);
+        container.appendChild(w2Card);
+
+        rawJson.textContent = JSON.stringify(core.params, null, 2);
+      }
+
+      function renderBenchmark() {
+        if (!lastBenchmarkResult) return;
+        const res = lastBenchmarkResult;
+        document.getElementById('benchBaselineScore').textContent = `${res.baselineCorrect} / ${res.total}`;
+        document.getElementById('benchBaselinePct').textContent = `${((res.baselineCorrect / res.total) * 100).toFixed(1)}% oracle match`;
+
+        document.getElementById('benchTrainedScore').textContent = `${res.trainedCorrect} / ${res.total}`;
+        document.getElementById('benchTrainedPct').textContent = `${((res.trainedCorrect / res.total) * 100).toFixed(1)}% oracle match (${core.updateCount} updates)`;
+
+        const deltaEl = document.getElementById('benchDelta');
+        const verdictEl = document.getElementById('benchVerdict');
+        deltaEl.textContent = `${res.delta >= 0 ? '+' : ''}${res.delta} trials`;
+
+        if (res.delta > 0) {
+          verdictEl.textContent = 'Trained core outperforms random baseline on benchmark suite.';
+        } else if (res.delta < 0) {
+          verdictEl.textContent = 'Trained core scores lower than baseline — additional/targeted training needed.';
+        } else {
+          verdictEl.textContent = 'Equal score to random baseline on current benchmark run.';
+        }
+
+        document.getElementById('benchTimestamp').textContent = `Evaluated: ${new Date(res.timestamp).toLocaleTimeString()}`;
+
+        const tbody = document.getElementById('benchmarkTableBody');
+        tbody.innerHTML = '';
+        res.trials.forEach((t) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-2 px-3 text-lab-muted">${t.index}</td>
+            <td class="py-2 px-3 text-slate-200">${t.scenarioName}</td>
+            <td class="py-2 px-3 text-cyan-300">${t.oracleCode}</td>
+            <td class="py-2 px-3 ${t.baseHit ? 'text-cyan-300' : 'text-slate-400'}">${t.baseCode} (${(t.baseConf * 100).toFixed(0)}%) ${t.baseHit ? '✓' : '·'}</td>
+            <td class="py-2 px-3 ${t.liveHit ? 'text-cyan-300 font-semibold' : 'text-amber-300'}">${t.liveCode} (${(t.liveConf * 100).toFixed(0)}%) ${t.liveHit ? '✓' : '×'}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderExperiences() {
+        const list = document.getElementById('experiencesList');
+        const filterText = (document.getElementById('experienceFilterInput').value || '').trim().toLowerCase();
+
+        const filtered = filterText
+          ? experiences.filter((e) =>
+              e.inputContext.name.toLowerCase().includes(filterText) ||
+              e.selectedDecision.toLowerCase().includes(filterText) ||
+              e.feedback.sign.toLowerCase().includes(filterText)
+            )
+          : experiences;
+
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="text-center py-8 text-xs font-mono text-lab-muted">No matching structured experiences found.</div>`;
+          return;
+        }
+
+        list.innerHTML = '';
+        filtered.slice(0, 60).forEach((exp) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl bg-lab-bg border border-lab-border p-3.5 text-xs font-mono space-y-1.5';
+          const isReward = exp.feedback.sign.includes('+1');
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-cyan-300 font-semibold">${exp.inputContext.name}</span>
+              <span class="px-2 py-0.5 rounded ${isReward ? 'bg-cyan-500/15 text-cyan-300' : 'bg-amber-500/15 text-amber-300'}">${exp.feedback.sign}</span>
+            </div>
+            <div class="text-slate-300">
+              Selected: <strong class="text-slate-100">${exp.selectedDecision}</strong> • Orig Pred: ${exp.originalPrediction}
+            </div>
+            <div class="text-lab-muted">
+              Update #${exp.learningUpdate.updateIndex}: prob ${exp.learningUpdate.probShift}, max|Δw|=${exp.learningUpdate.maxWeightDelta}, drift=${exp.learningUpdate.cumulativeDrift}
+            </div>
+            <div class="text-[11px] text-slate-400">
+              ${new Date(exp.timestamp).toLocaleString()} • ${exp.feedback.detail}
+            </div>
+          `;
+          list.appendChild(card);
+        });
+      }
+
+      function renderHistory() {
+        const updList = document.getElementById('updateHistoryList');
+        if (updates.length === 0) {
+          updList.innerHTML = `<div class="text-center py-6 text-xs font-mono text-lab-muted">No parameter updates recorded yet.</div>`;
+        } else {
+          updList.innerHTML = '';
+          updates.slice(0, 60).forEach((u) => {
+            const div = document.createElement('div');
+            div.className = 'rounded-xl bg-lab-bg border border-lab-border p-3 text-xs font-mono space-y-1';
+            const badgeColor = u.rewardSign > 0 ? 'text-cyan-300' : 'text-amber-300';
+            div.innerHTML = `
+              <div class="flex items-center justify-between">
+                <span class="${badgeColor} font-semibold">Update #${u.updateIndex} (${u.rewardSign > 0 ? '+1 Reward' : '-1 Penalty'})</span>
+                <span class="text-lab-muted">${u.actionCode}</span>
+              </div>
+              <div class="text-slate-300">Prob: ${(u.probBefore * 100).toFixed(1)}% → ${(u.probAfter * 100).toFixed(1)}% • Top: ${u.resultingBestActionCode}</div>
+              <div class="text-[11px] text-lab-muted">max|Δw|=${u.maxDeltaMag.toFixed(5)} • L2 drift=${u.driftAfter.toFixed(5)}</div>
+            `;
+            updList.appendChild(div);
+          });
+        }
+
+        const predList = document.getElementById('predictionHistoryList');
+        if (predictions.length === 0) {
+          predList.innerHTML = `<div class="text-center py-6 text-xs font-mono text-lab-muted">No predictions recorded yet.</div>`;
+        } else {
+          predList.innerHTML = '';
+          predictions.slice(0, 60).forEach((p) => {
+            const div = document.createElement('div');
+            div.className = 'rounded-xl bg-lab-bg border border-lab-border p-3 text-xs font-mono space-y-1';
+            div.innerHTML = `
+              <div class="flex items-center justify-between">
+                <span class="text-sky-300 font-semibold">${p.predictedActionCode} (${(p.confidence * 100).toFixed(1)}%)</span>
+                <span class="text-lab-muted">Upd @ ${p.updateCountAtTime}</span>
+              </div>
+              <div class="text-slate-300 truncate">${p.scenarioName}</div>
+              <div class="text-[11px] text-lab-muted">${new Date(p.timestamp).toLocaleTimeString()}</div>
+            `;
+            predList.appendChild(div);
+          });
+        }
+      }
+
+      function syncSettingsControls() {
+        const lrRange = document.getElementById('learningRateRange');
+        const lrVal = document.getElementById('learningRateValue');
+        const decRange = document.getElementById('l2DecayRange');
+        const decVal = document.getElementById('l2DecayValue');
+
+        lrRange.value = String(core.learningRate);
+        lrVal.textContent = core.learningRate.toFixed(3);
+
+        decRange.value = String(core.l2Decay);
+        decVal.textContent = core.l2Decay.toFixed(4);
+      }
+
+      function renderAll() {
+        renderHeaderAndKpis();
+        renderTrialWorkbench();
+        renderParameterInspector();
+        renderTopologyCanvas();
+        renderPerformanceCanvas();
+        renderExperiences();
+        renderHistory();
+        syncSettingsControls();
+      }
+
+      // -------------------------------------------------------------------
+      // 10. EVENT WIRING & INITIALIZATION
+      // -------------------------------------------------------------------
+      function setupNavigation() {
+        const buttons = document.querySelectorAll('.nav-btn');
+        const panels = document.querySelectorAll('.tab-panel');
+
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetTab = btn.getAttribute('data-tab');
+
+            buttons.forEach((b) => {
+              const active = b.getAttribute('data-tab') === targetTab;
+              b.className = `nav-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap border-b-2 transition-colors rounded-t-lg cursor-pointer ${
+                active
+                  ? 'text-cyan-300 border-cyan-400 bg-sky-500/10'
+                  : 'text-lab-muted border-transparent hover:text-slate-200'
+              }`;
+            });
+
+            panels.forEach((panel) => {
+              if (panel.id === `tab-${targetTab}`) {
+                panel.classList.remove('hidden');
+              } else {
+                panel.classList.add('hidden');
+              }
+            });
+
+            if (targetTab === 'overview') {
+              renderTopologyCanvas();
+              renderPerformanceCanvas();
+            }
+          });
+        });
+      }
+
+      function setupScenarioSelect() {
+        const select = document.getElementById('contextPresetSelect');
+        select.innerHTML = '';
+        SCENARIO_PRESETS.forEach((sc, index) => {
+          const opt = document.createElement('option');
+          opt.value = String(index);
+          opt.textContent = sc.name;
+          select.appendChild(opt);
+        });
+
+        select.addEventListener('change', () => {
+          const idx = Number(select.value) || 0;
+          currentScenario = SCENARIO_PRESETS[idx] || SCENARIO_PRESETS[0];
+          lastForwardPass = core.forward(currentScenario.features);
+          activePrediction = null;
+          selectedActionId = null;
+          document.getElementById('factualVerificationBox').classList.add('hidden');
+          renderTrialWorkbench();
+          renderTopologyCanvas();
+        });
+
+        document.getElementById('btnRandomScenario').addEventListener('click', () => {
+          const nextIdx = Math.floor(Math.random() * SCENARIO_PRESETS.length);
+          select.value = String(nextIdx);
+          currentScenario = SCENARIO_PRESETS[nextIdx];
+          lastForwardPass = core.forward(currentScenario.features);
+          activePrediction = null;
+          selectedActionId = null;
+          document.getElementById('factualVerificationBox').classList.add('hidden');
+          renderTrialWorkbench();
+          renderTopologyCanvas();
+        });
+      }
+
+      function setupWorkbenchActions() {
+        document.getElementById('btnNetworkDecide').addEventListener('click', async () => {
+          await runPredictionForScenario(currentScenario, null);
+        });
+
+        document.getElementById('btnEvaluateOracle').addEventListener('click', () => {
+          const box = document.getElementById('factualVerificationBox');
+          const oracleAct = ACTIONS[currentScenario.oracleAction];
+          const chosenText = typeof selectedActionId === 'number'
+            ? ACTIONS[selectedActionId].code
+            : 'none selected';
+          const matches = selectedActionId === currentScenario.oracleAction;
+
+          box.classList.remove('hidden');
+          box.className = `rounded-lg px-3 py-2 text-xs font-mono border ${
+            matches
+              ? 'bg-cyan-950/50 border-cyan-500/40 text-cyan-200'
+              : 'bg-amber-950/40 border-amber-500/40 text-amber-200'
+          }`;
+          box.textContent = `Factual Rule Check (${currentScenario.name}): Environment rule expects ${oracleAct.code} (${oracleAct.label}). Current selection: ${chosenText}.`;
+        });
+
+        document.getElementById('btnRewardDecision').addEventListener('click', async () => {
+          await applyFeedbackToSelected(1);
+        });
+
+        document.getElementById('btnPenalizeDecision').addEventListener('click', async () => {
+          await applyFeedbackToSelected(-1);
+        });
+
+        document.getElementById('btnToggleParamJson').addEventListener('click', () => {
+          const rawEl = document.getElementById('paramRawJson');
+          rawEl.classList.toggle('hidden');
+        });
+      }
+
+      function setupExperimentsAndHistory() {
+        document.getElementById('btnRunBenchmark').addEventListener('click', () => {
+          runControlledBenchmark();
+        });
+
+        document.getElementById('btnRunTrainingEpoch').addEventListener('click', async () => {
+          await runOracleTrainingBatch(20);
+        });
+
+        document.getElementById('experienceFilterInput').addEventListener('input', () => {
+          renderExperiences();
+        });
+      }
+
+      function setupSettingsAndReset() {
+        const prefs = loadUiPrefs();
+        const compactToggle = document.getElementById('compactDensityToggle');
+        compactToggle.checked = prefs.compactDensity;
+        if (prefs.compactDensity) {
+          document.body.classList.add('text-[15px]');
+        }
+
+        compactToggle.addEventListener('change', () => {
+          const nextPrefs = { compactDensity: compactToggle.checked };
+          saveUiPrefs(nextPrefs);
+          document.body.classList.toggle('text-[15px]', compactToggle.checked);
+          showToast(`Saved UI density preference to localStorage (${compactToggle.checked ? 'compact' : 'standard'}).`, 'info');
+        });
+
+        const lrRange = document.getElementById('learningRateRange');
+        const lrVal = document.getElementById('learningRateValue');
+        lrRange.addEventListener('input', () => {
+          lrVal.textContent = Number(lrRange.value).toFixed(3);
+        });
+
+        const decRange = document.getElementById('l2DecayRange');
+        const decVal = document.getElementById('l2DecayValue');
+        decRange.addEventListener('input', () => {
+          decVal.textContent = Number(decRange.value).toFixed(4);
+        });
+
+        document.getElementById('btnSaveHyperparams').addEventListener('click', async () => {
+          core.learningRate = Number(lrRange.value);
+          core.l2Decay = Number(decRange.value);
+          try {
+            if (db.db) {
+              await db.putCoreState(core.exportSnapshot(), stats);
+            }
+            showToast(`Saved α=${core.learningRate.toFixed(3)}, λ=${core.l2Decay.toFixed(4)} to IndexedDB.`, 'success');
+          } catch (err) {
+            showToast(`Failed saving parameters: ${err.message}`, 'error');
+          }
+        });
+
+        document.getElementById('btnExportSnapshot').addEventListener('click', () => {
+          const wrapper = document.getElementById('exportBoxWrapper');
+          const textarea = document.getElementById('exportTextarea');
+          textarea.value = JSON.stringify(
+            {
+              version: '0.1',
+              core: core.exportSnapshot(),
+              stats,
+              recentExperiences: experiences.slice(0, 20),
+              recentUpdates: updates.slice(0, 20)
+            },
+            null,
+            2
+          );
+          wrapper.classList.remove('hidden');
+        });
+
+        document.getElementById('btnCloseExport').addEventListener('click', () => {
+          document.getElementById('exportBoxWrapper').classList.add('hidden');
+        });
+
+        // Two-step confirmation box (strictly avoiding window.confirm)
+        const confirmBox = document.getElementById('resetConfirmBox');
+        document.getElementById('btnRequestReset').addEventListener('click', () => {
+          confirmBox.classList.remove('hidden');
+        });
+        document.getElementById('btnCancelReset').addEventListener('click', () => {
+          confirmBox.classList.add('hidden');
+        });
+        document.getElementById('btnConfirmReset').addEventListener('click', async () => {
+          confirmBox.classList.add('hidden');
+          try {
+            if (db.db) {
+              await db.clearAllStores();
+            }
+            core = new NeuronLearningCore({ seed: createRandomSeed() });
+            stats = {
+              totalExperiences: 0,
+              positiveRewards: 0,
+              penalties: 0,
+              netFeedback: 0
+            };
+            experiences = [];
+            updates = [];
+            predictions = [];
+            activePrediction = null;
+            selectedActionId = null;
+            lastForwardPass = core.forward(currentScenario.features);
+            lastBenchmarkResult = null;
+            document.getElementById('benchmarkTableBody').innerHTML = `
+              <tr>
+                <td colspan="5" class="py-4 px-3 text-center text-lab-muted">
+                  Click "Run Controlled Evaluation" to execute repeatable benchmark trials.
+                </td>
+              </tr>
+            `;
+
+            if (db.db) {
+              await db.putCoreState(core.exportSnapshot(), stats);
+            }
+
+            renderAll();
+            showToast('Brain wiped and randomly re-initialized in IndexedDB.', 'warn');
+          } catch (err) {
+            showToast(`Reset error: ${err.message}`, 'error');
+          }
+        });
+      }
+
+      async function initApp() {
+        setupNavigation();
+        setupScenarioSelect();
+        setupWorkbenchActions();
+        setupExperimentsAndHistory();
+        setupSettingsAndReset();
+
+        const badge = document.getElementById('dbStatusBadge');
+
+        try {
+          await db.open();
+          const savedCore = await db.getCoreState();
+          if (savedCore && savedCore.snapshot) {
+            core = new NeuronLearningCore(savedCore.snapshot);
+            stats = savedCore.stats || stats;
+          } else {
+            core = new NeuronLearningCore({ seed: createRandomSeed() });
+            await db.putCoreState(core.exportSnapshot(), stats);
+          }
+
+          const [savedExps, savedUpds, savedPreds] = await Promise.all([
+            db.getAllRecords('experiences'),
+            db.getAllRecords('updates'),
+            db.getAllRecords('predictions')
+          ]);
+
+          experiences = savedExps.sort((a, b) => b.timestamp - a.timestamp);
+          updates = savedUpds.sort((a, b) => b.timestamp - a.timestamp);
+          predictions = savedPreds.sort((a, b) => b.timestamp - a.timestamp);
+
+          badge.textContent = 'IDB: READY';
+          badge.className = 'px-2 py-0.5 text-[11px] font-mono rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+        } catch (err) {
+          badge.textContent = 'IDB: FALLBACK';
+          badge.className = 'px-2 py-0.5 text-[11px] font-mono rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          showToast(`IndexedDB unavailable (${err.message}). Running in-memory core.`, 'warn');
+        }
+
+        lastForwardPass = core.forward(currentScenario.features);
+        renderAll();
+
+        window.addEventListener('resize', () => {
+          renderTopologyCanvas();
+          renderPerformanceCanvas();
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>
